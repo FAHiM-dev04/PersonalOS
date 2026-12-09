@@ -75,7 +75,7 @@
                             <TextBlock Text="Theme Mode" Style="{StaticResource MutedLabelStyle}" />
                             <ComboBox ItemsSource="{Binding ThemeModes}" SelectedItem="{Binding ThemeMode}" Margin="0,4,0,10" />
                             <TextBlock Text="Display Name" Style="{StaticResource MutedLabelStyle}" />
-                            <TextBox Text="{Binding UserDisplayName}" Style="{StaticResource RoundedTextBoxStyle}" Margin="0,4,0,10" />
+                            <TextBox Text="{Binding UserDisplayName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource RoundedTextBoxStyle}" Margin="0,4,0,10" />
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -149,7 +149,7 @@
                                     <DataTemplate>
                                         <Border Background="{DynamicResource SurfacePillBrush}" CornerRadius="10" Padding="10,7" Margin="0,0,0,5">
                                             <Grid>
-                                                <TextBlock Text="{Binding FileName}" FontSize="12" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding FileName}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="12" FontWeight="SemiBold" />
                                                 <TextBlock HorizontalAlignment="Right" Text="{Binding CreatedAtLocal, StringFormat='yyyy-MM-dd HH:mm'}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" />
                                             </Grid>
                                         </Border>

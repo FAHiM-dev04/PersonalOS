@@ -266,7 +266,7 @@
                                             <materialDesign:PackIcon Kind="Account" Width="14" Height="14" Foreground="{DynamicResource SkyInkBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                         </Border>
                                         <StackPanel VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding UserDisplayName}" FontSize="12" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding UserDisplayName}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="12" FontWeight="SemiBold" />
                                             <TextBlock Text="{Binding SyncBadgeText}" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}" />
                                         </StackPanel>
                                     </StackPanel>
@@ -511,7 +511,7 @@
                                         <Border Background="{DynamicResource SurfacePillBrush}" CornerRadius="12" Padding="12" Margin="0,0,0,8">
                                             <StackPanel>
                                                 <Grid>
-                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13" />
+                                                    <TextBlock Text="{Binding Title}" Foreground="{DynamicResource TextPrimaryBrush}" FontWeight="SemiBold" FontSize="13" />
                                                     <Button Content="Mark read"
                                                             HorizontalAlignment="Right"
                                                             FontSize="11"

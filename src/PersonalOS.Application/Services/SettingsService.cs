@@ -41,7 +41,7 @@ public sealed class SettingsService
             theme,
             map.GetValueOrDefault("CurrencySymbol", "৳"),
             map.GetValueOrDefault("CurrencyCode", "BDT"),
-            map.GetValueOrDefault("UserDisplayName", "Student"),
+            map.GetValueOrDefault("UserDisplayName", "Scholar"),
             ParseBool(map.GetValueOrDefault("EnableNotifications"), true),
             ParseBool(map.GetValueOrDefault("EnableAutomaticStudyTracking"), false),
             ParseInt(map.GetValueOrDefault("IdleThresholdMinutes"), 3),

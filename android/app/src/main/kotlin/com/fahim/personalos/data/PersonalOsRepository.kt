@@ -777,16 +777,28 @@ class PersonalOsRepository(private val context: Context) {
 
     suspend fun saveSettings(settings: AppSettings) = withContext(Dispatchers.IO) {
         val db = writableDb()
-        val pairs = mapOf(
+        val prevMap = mutableMapOf<String, String>()
+        db.rawQuery("SELECT key, value FROM app_settings WHERE key IN ('display_name', 'display_name_sync_version')", null).use { c ->
+            while (c.moveToNext()) prevMap[c.getString(0)] = c.getString(1)
+        }
+        val cleanName = settings.displayName.trim().ifBlank { "Scholar" }
+        val prevName = prevMap["display_name"] ?: "Scholar"
+        val prevVer = prevMap["display_name_sync_version"]?.toLongOrNull() ?: 1L
+
+        val pairs = mutableMapOf(
             "theme_mode" to settings.themeMode.name,
             "currency_symbol" to settings.currencySymbol.ifBlank { "৳" },
             "currency_code" to settings.currencyCode.ifBlank { "BDT" }.uppercase(),
-            "display_name" to settings.displayName.ifBlank { "Scholar" },
+            "display_name" to cleanName,
             "pomodoro_focus_minutes" to settings.pomodoroFocusMinutes.coerceIn(5, 120).toString(),
             "pomodoro_short_break_minutes" to settings.pomodoroShortBreakMinutes.coerceIn(1, 30).toString(),
             "pomodoro_long_break_minutes" to settings.pomodoroLongBreakMinutes.coerceIn(5, 60).toString(),
             "notifications_enabled" to settings.notificationsEnabled.toString()
         )
+        if (cleanName != prevName || !prevName.equals("Scholar", ignoreCase = true)) {
+            pairs["display_name_updated_utc"] = System.currentTimeMillis().toString()
+            pairs["display_name_sync_version"] = (prevVer + 1L).toString()
+        }
         db.beginTransaction()
         try {
             pairs.forEach { (k, v) ->

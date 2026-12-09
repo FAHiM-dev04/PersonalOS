@@ -3,7 +3,7 @@
 ; First run: .\publish.ps1 to generate self-contained win-x64 binaries in .\publish\win-x64\
 
 #define MyAppName "PersonalOS"
-#define MyAppVersion "1.2.0"
+#define MyAppVersion "1.2.1"
 #define MyAppPublisher "PersonalOS"
 #define MyAppExeName "PersonalOS.exe"
 #define PublishDir "..\publish\win-x64"

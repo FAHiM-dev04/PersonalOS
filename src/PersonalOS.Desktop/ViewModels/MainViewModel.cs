@@ -74,6 +74,7 @@ public partial class MainViewModel : BaseViewModel
 
         _currentViewModel = DashboardVm;
         DashboardVm.AttachNavigator(r => _ = NavigateAsync(r));
+        SettingsVm.ProfileDisplayNameChanged += name => UserDisplayName = name;
 
         _syncService.StatusChanged += (_, status) =>
         {
@@ -87,7 +88,10 @@ public partial class MainViewModel : BaseViewModel
                         : status.IsRealtimeConnected
                             ? $"{status.Email} · Live"
                             : $"{status.Email} · Offline";
-                if (!string.IsNullOrWhiteSpace(status.DisplayName))
+                if (!string.IsNullOrWhiteSpace(status.DisplayName) &&
+                    (string.IsNullOrWhiteSpace(UserDisplayName) ||
+                     string.Equals(UserDisplayName, "Scholar", StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(UserDisplayName, "Student", StringComparison.OrdinalIgnoreCase)))
                 {
                     UserDisplayName = status.DisplayName;
                 }
@@ -98,6 +102,12 @@ public partial class MainViewModel : BaseViewModel
         {
             System.Windows.Application.Current?.Dispatcher.Invoke(async () =>
             {
+                using (var scope = _scopeFactory.CreateScope())
+                {
+                    var settingsSvc = scope.ServiceProvider.GetRequiredService<SettingsService>();
+                    var snap = await settingsSvc.GetSettingsAsync(_backupService.DefaultBackupDirectory);
+                    UserDisplayName = snap.UserDisplayName;
+                }
                 await CurrentViewModel.InitializeAsync();
             });
         };

@@ -14,9 +14,12 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
+private const val DEFAULT_CLOUD_SYNC_URL = "https://personalos-syncserver-production.up.railway.app"
+private const val USER_PROFILE_ENTITY_ID = "00000000-0000-0000-0000-000000000001"
+
 data class SyncStatusUiState(
     val isSignedIn: Boolean = false,
-    val serverUrl: String = "http://10.0.2.2:5080",
+    val serverUrl: String = DEFAULT_CLOUD_SYNC_URL,
     val email: String? = null,
     val displayName: String? = null,
     val isRealtimeConnected: Boolean = false,
@@ -69,7 +72,7 @@ class CloudSyncManager(
 
     private suspend fun authenticate(path: String, serverUrl: String, email: String, password: String, displayName: String?) =
         withContext(Dispatchers.IO) {
-            val cleanUrl = serverUrl.trim().trimEnd('/').ifBlank { "http://10.0.2.2:5080" }
+            val cleanUrl = serverUrl.trim().trimEnd('/').ifBlank { DEFAULT_CLOUD_SYNC_URL }
             val bodyJson = JSONObject().apply {
                 put("email", email.trim())
                 put("password", password)
@@ -444,6 +447,26 @@ class CloudSyncManager(
             })
         }
 
+        val profileMap = mutableMapOf<String, String>()
+        db.rawQuery(
+            "SELECT key, value FROM app_settings WHERE key IN ('display_name', 'display_name_updated_utc', 'display_name_sync_version')",
+            null
+        ).use { c ->
+            while (c.moveToNext()) profileMap[c.getString(0)] = c.getString(1)
+        }
+        val profileUpd = profileMap["display_name_updated_utc"]?.toLongOrNull() ?: 0L
+        val profileName = profileMap["display_name"]
+        if (!profileName.isNullOrBlank() && profileUpd > sinceMs) {
+            arr.put(JSONObject().apply {
+                put("entityType", "UserProfile")
+                put("entityId", USER_PROFILE_ENTITY_ID)
+                put("updatedAtUtcMs", profileUpd)
+                put("syncVersion", profileMap["display_name_sync_version"]?.toLongOrNull() ?: 1L)
+                put("isDeleted", false)
+                put("payloadJson", JSONObject().apply { put("displayName", profileName) }.toString())
+            })
+        }
+
         return arr
     }
 
@@ -741,6 +764,32 @@ class CloudSyncManager(
                         }, SQLiteDatabase.CONFLICT_REPLACE)
                         applied++
                     }
+
+                    "UserProfile" -> {
+                        val incomingName = obj.optString("displayName").trim()
+                        if (incomingName.isNotBlank()) {
+                            var localUpd = 0L
+                            var localVer = 1L
+                            db.rawQuery(
+                                "SELECT key, value FROM app_settings WHERE key IN ('display_name_updated_utc', 'display_name_sync_version')",
+                                null
+                            ).use { c ->
+                                while (c.moveToNext()) {
+                                    when (c.getString(0)) {
+                                        "display_name_updated_utc" -> localUpd = c.getString(1).toLongOrNull() ?: 0L
+                                        "display_name_sync_version" -> localVer = c.getString(1).toLongOrNull() ?: 1L
+                                    }
+                                }
+                            }
+                            if (upd > localUpd || (upd == localUpd && ver > localVer)) {
+                                setSetting(db, "display_name", incomingName)
+                                setSetting(db, "display_name_updated_utc", upd.toString())
+                                setSetting(db, "display_name_sync_version", ver.toString())
+                                setSetting(db, "sync_display_name", incomingName)
+                                applied++
+                            }
+                        }
+                    }
                 }
             }
             db.setTransactionSuccessful()
@@ -765,7 +814,7 @@ class CloudSyncManager(
             while (c.moveToNext()) map[c.getString(0)] = c.getString(1)
         }
         return SyncCreds(
-            serverUrl = map["sync_server_url"]?.ifBlank { null } ?: "http://10.0.2.2:5080",
+            serverUrl = map["sync_server_url"]?.ifBlank { null } ?: DEFAULT_CLOUD_SYNC_URL,
             email = map["sync_email"]?.ifBlank { null },
             displayName = map["sync_display_name"]?.ifBlank { null },
             token = map["sync_token"]?.ifBlank { null },
@@ -782,6 +831,13 @@ class CloudSyncManager(
         setSetting(db, "sync_token", token)
         setSetting(db, "sync_last_cursor", "0")
         setSetting(db, "sync_last_pushed_ms", "0")
+        var currentDisplay = "Scholar"
+        db.rawQuery("SELECT value FROM app_settings WHERE key = 'display_name'", null).use { c ->
+            if (c.moveToFirst()) currentDisplay = c.getString(0)
+        }
+        if ((currentDisplay.isBlank() || currentDisplay.equals("Scholar", ignoreCase = true)) && displayName.isNotBlank()) {
+            setSetting(db, "display_name", displayName)
+        }
     }
 
     private fun setSetting(db: SQLiteDatabase, key: String, value: String) {

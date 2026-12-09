@@ -105,6 +105,10 @@ public sealed class CloudSyncIntegrationTests
                 await financeA.SaveTransactionAsync(new SaveTransactionRequest(
                     null, TransactionType.Expense, 450.75m, expCat.Id, DateTime.Now,
                     PaymentMethod.Cash, "Coffee & Notes", null, null, null));
+
+                var settingsA = scopeA.ServiceProvider.GetRequiredService<SettingsService>();
+                var snapA = await settingsA.GetSettingsAsync(dirA);
+                await settingsA.SaveSettingsAsync(snapA with { UserDisplayName = "Fahim Shahriar" });
             }
 
             // Wait for SignalR push to automatically trigger Device B pull (up to 10s)
@@ -122,6 +126,10 @@ public sealed class CloudSyncIntegrationTests
                 Assert.Equal(1, totalB);
                 Assert.Equal(450.75m, txsB[0].Amount);
                 Assert.Equal("Coffee & Notes", txsB[0].Description);
+
+                var settingsB = scopeB.ServiceProvider.GetRequiredService<SettingsService>();
+                var snapB = await settingsB.GetSettingsAsync(dirB);
+                Assert.Equal("Fahim Shahriar", snapB.UserDisplayName);
             }
         }
         finally

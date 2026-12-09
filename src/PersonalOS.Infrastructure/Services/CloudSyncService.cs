@@ -30,8 +30,11 @@ public sealed class CloudSyncService : ISyncService, ILocalChangeNotifier, IAsyn
     private CancellationTokenSource? _debounceCts;
     private volatile bool _suppressLocalNotification;
 
+    private static readonly Guid UserProfileEntityId = Guid.Parse("00000000-0000-0000-0000-000000000001");
+    private const string DefaultServerUrl = "https://personalos-syncserver-production.up.railway.app";
+
     public AccountSyncStatusDto CurrentStatus { get; private set; } =
-        new(false, "http://localhost:5080", null, null, false, false, null, null);
+        new(false, DefaultServerUrl, null, null, false, false, null, null);
 
     public event EventHandler<AccountSyncStatusDto>? StatusChanged;
     public event EventHandler? RemoteDataApplied;
@@ -334,6 +337,24 @@ public sealed class CloudSyncService : ISyncService, ILocalChangeNotifier, IAsyn
         foreach (var x in await db.Reminders.IgnoreQueryFilters().AsNoTracking().ToListAsync(ct))
             AddIfNewer(x, "Reminder", new { id = x.Id.ToString(), title = x.Title, remindAtUtcMs = ToMs(x.RemindAtUtc), isDismissed = x.IsDismissed });
 
+        var profileSetting = await db.ApplicationSettings.IgnoreQueryFilters().AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Key == "UserDisplayName", ct);
+        if (profileSetting is not null &&
+            !(string.Equals(profileSetting.Value, "Scholar", StringComparison.OrdinalIgnoreCase) && profileSetting.SyncVersion <= 1))
+        {
+            var ms = ToMs(profileSetting.UpdatedAtUtc);
+            if (ms > sinceMs)
+            {
+                list.Add(new SyncRecordDto(
+                    "UserProfile",
+                    UserProfileEntityId.ToString(),
+                    ms,
+                    profileSetting.SyncVersion,
+                    false,
+                    JsonSerializer.Serialize(new { displayName = profileSetting.Value })));
+            }
+        }
+
         return list;
     }
 
@@ -619,6 +640,35 @@ public sealed class CloudSyncService : ISyncService, ILocalChangeNotifier, IAsyn
                     Stamp(rem, incomingUpdated, rec);
                     applied++;
                     break;
+
+                case "UserProfile":
+                    var incomingName = obj["displayName"]?.GetValue<string>()?.Trim();
+                    if (string.IsNullOrWhiteSpace(incomingName)) break;
+                    var existingProfile = await db.ApplicationSettings.FirstOrDefaultAsync(s => s.Key == "UserDisplayName", ct);
+                    var canApplyProfile = existingProfile is null ||
+                        (string.Equals(existingProfile.Value, "Scholar", StringComparison.OrdinalIgnoreCase) && existingProfile.SyncVersion <= 1) ||
+                        incomingUpdated > existingProfile.UpdatedAtUtc ||
+                        (incomingUpdated == existingProfile.UpdatedAtUtc && rec.SyncVersion > existingProfile.SyncVersion);
+                    if (!canApplyProfile) break;
+                    if (existingProfile is null)
+                    {
+                        existingProfile = new ApplicationSetting
+                        {
+                            Key = "UserDisplayName",
+                            Value = incomingName,
+                            Category = "Profile",
+                            Description = "User display name"
+                        };
+                        await db.ApplicationSettings.AddAsync(existingProfile, ct);
+                    }
+                    else
+                    {
+                        existingProfile.Value = incomingName;
+                    }
+                    Stamp(existingProfile, incomingUpdated, rec);
+                    await SetSettingAsync(db, "SyncDisplayName", incomingName, ct);
+                    applied++;
+                    break;
             }
         }
 
@@ -643,9 +693,9 @@ public sealed class CloudSyncService : ISyncService, ILocalChangeNotifier, IAsyn
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var settings = await db.ApplicationSettings.ToDictionaryAsync(s => s.Key, s => s.Value, ct);
         return (
-            settings.GetValueOrDefault("SyncServerUrl", "http://localhost:5080"),
+            settings.GetValueOrDefault("SyncServerUrl", DefaultServerUrl),
             settings.GetValueOrDefault("SyncEmail"),
-            settings.GetValueOrDefault("SyncDisplayName"),
+            settings.GetValueOrDefault("UserDisplayName") ?? settings.GetValueOrDefault("SyncDisplayName"),
             settings.GetValueOrDefault("SyncToken"),
             long.TryParse(settings.GetValueOrDefault("SyncLastCursor"), out var c) ? c : 0L,
             long.TryParse(settings.GetValueOrDefault("SyncLastPushedMs"), out var p) ? p : 0L
@@ -663,9 +713,17 @@ public sealed class CloudSyncService : ISyncService, ILocalChangeNotifier, IAsyn
         await SetSettingAsync(db, "SyncToken", auth.Token, ct);
         await SetSettingAsync(db, "SyncLastCursor", "0", ct);
         await SetSettingAsync(db, "SyncLastPushedMs", "0", ct);
+        var profile = await db.ApplicationSettings.FirstOrDefaultAsync(s => s.Key == "UserDisplayName", ct);
+        var effectiveName = profile?.Value;
+        if (profile is null ||
+            (string.Equals(profile.Value, "Scholar", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(auth.DisplayName)))
+        {
+            await SetSettingAsync(db, "UserDisplayName", auth.DisplayName, ct);
+            effectiveName = auth.DisplayName;
+        }
         await db.SaveChangesAsync(ct);
 
-        UpdateStatus(new AccountSyncStatusDto(true, serverUrl, auth.Email, auth.DisplayName, false, false, null, null));
+        UpdateStatus(new AccountSyncStatusDto(true, serverUrl, auth.Email, effectiveName ?? auth.DisplayName, false, false, null, null));
     }
 
     private static async Task SetSettingAsync(ApplicationDbContext db, string key, string value, CancellationToken ct)
@@ -683,7 +741,7 @@ public sealed class CloudSyncService : ISyncService, ILocalChangeNotifier, IAsyn
     }
 
     private static string NormalizeServerUrl(string url) =>
-        (string.IsNullOrWhiteSpace(url) ? "http://localhost:5080" : url.Trim()).TrimEnd('/');
+        (string.IsNullOrWhiteSpace(url) ? DefaultServerUrl : url.Trim()).TrimEnd('/');
 
     private static string ExtractErrorMessage(string raw)
     {

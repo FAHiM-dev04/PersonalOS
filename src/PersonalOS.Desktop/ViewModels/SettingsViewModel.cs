@@ -23,11 +23,13 @@ public partial class SettingsViewModel : BaseViewModel
     private readonly ISyncService _syncService;
     private readonly StudyTimerCoordinator _timerCoordinator;
 
-    [ObservableProperty] private string _syncServerUrl = "http://localhost:5080";
+    [ObservableProperty] private string _syncServerUrl = "https://personalos-syncserver-production.up.railway.app";
     [ObservableProperty] private string _syncEmail = string.Empty;
     [ObservableProperty] private string _syncPassword = string.Empty;
     [ObservableProperty] private string _syncAccountSummary = "Not signed in (local offline mode)";
     [ObservableProperty] private bool _isSignedIn;
+
+    public event Action<string>? ProfileDisplayNameChanged;
 
     [ObservableProperty] private AppThemeMode _themeMode = AppThemeMode.Dark;
     [ObservableProperty] private string _currencySymbol = "৳";
@@ -128,7 +130,11 @@ public partial class SettingsViewModel : BaseViewModel
     {
         await RunSafeAsync(async () =>
         {
-            var status = await _syncService.RegisterAsync(SyncServerUrl, SyncEmail, SyncPassword, UserDisplayName);
+            var status = await _syncService.RegisterAsync(
+                SyncServerUrl,
+                SyncEmail,
+                SyncPassword,
+                string.IsNullOrWhiteSpace(UserDisplayName) ? "Scholar" : UserDisplayName.Trim());
             SyncPassword = string.Empty;
             ApplySyncStatus(status);
         }, "Account created and synced.");
@@ -177,6 +183,8 @@ public partial class SettingsViewModel : BaseViewModel
             var svc = scope.ServiceProvider.GetRequiredService<SettingsService>();
             await svc.SaveSettingsAsync(snap);
 
+            UserDisplayName = snap.UserDisplayName;
+            ProfileDisplayNameChanged?.Invoke(snap.UserDisplayName);
             _themeService.ApplyTheme(ThemeMode);
             _timerCoordinator.PomodoroFocusMinutes = snap.PomodoroFocusMinutes;
             _timerCoordinator.PomodoroShortBreakMinutes = snap.PomodoroShortBreakMinutes;
