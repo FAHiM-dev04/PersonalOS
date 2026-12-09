@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -27,6 +28,7 @@ import com.fahim.personalos.ui.theme.PersonalOSTheme
 
 private data class NavTabItem(val label: String, val icon: ImageVector)
 
+@OptIn(ExperimentalMaterial3Api::class)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -125,7 +127,11 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     ) { innerPadding ->
-                        Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+                        PullToRefreshBox(
+                            isRefreshing = state.isRefreshing || syncStatus.isSyncing,
+                            onRefresh = { vm.pullToRefresh() },
+                            modifier = Modifier.fillMaxSize().padding(innerPadding)
+                        ) {
                             when {
                                 showReports -> ReportsScreen(vm = vm, onBack = { showReports = false })
                                 showSettings -> SettingsScreen(state = state, syncStatus = syncStatus, vm = vm, onBack = { showSettings = false })

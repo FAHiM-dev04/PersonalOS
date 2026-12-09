@@ -75,6 +75,7 @@ data class PersonalOsUiState(
     val selectedDashboardFilter: String = "All",
     val selectedCalendarDate: LocalDate = LocalDate.now(),
     val selectedFinanceMonth: YearMonth = YearMonth.now(),
+    val isRefreshing: Boolean = false,
     val statusMessage: String? = null,
     val errorMessage: String? = null
 ) {
@@ -471,6 +472,29 @@ class PersonalOsViewModel(application: Application) : AndroidViewModel(applicati
 
     fun syncNow() = runAction {
         sync.syncNow()
+    }
+
+    fun pullToRefresh() {
+        if (_uiState.value.isRefreshing) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isRefreshing = true, errorMessage = null, statusMessage = null) }
+            try {
+                if (syncStatus.value.isSignedIn) {
+                    sync.syncNow()
+                }
+                reloadAll()
+                val err = syncStatus.value.lastError
+                if (!err.isNullOrBlank()) {
+                    _uiState.update { it.copy(errorMessage = err) }
+                } else if (syncStatus.value.isSignedIn) {
+                    _uiState.update { it.copy(statusMessage = "Synced and refreshed.") }
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(errorMessage = e.message ?: "Refresh failed.") }
+            } finally {
+                _uiState.update { it.copy(isRefreshing = false) }
+            }
+        }
     }
 
     fun signOutSync() = runAction("Signed out. Local data kept offline.") {
