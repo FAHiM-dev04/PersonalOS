@@ -42,24 +42,7 @@ PersonalOS.sln
     └── PersonalOS.Tests           # xUnit unit & SQLite integration tests
 ```
 
-## Data Storage & Privacy
 
-- **SQLite Database**: `%LOCALAPPDATA%\PersonalOS\Data\personalos.db` (WAL mode + foreign keys enforced).
-- **Backups**: `%LOCALAPPDATA%\PersonalOS\Backups\` using SQLite's online `BackupDatabase` API with `PRAGMA integrity_check` validation and automatic pre-restore safety snapshots.
-- **Logs**: `%LOCALAPPDATA%\PersonalOS\Logs\personalos-.log` via Serilog.
-- **Study Observer Privacy**: Opt-in only; inspects system idle time (`GetLastInputInfo`) and active foreground process name locally. Never records keystrokes, passwords, or screenshots, and never transmits data externally.
-
----
-
-## Build from Source (For Developers)
-
-```powershell
-# 1. Restore & run xUnit tests
-dotnet restore PersonalOS.sln -r win-x64
-dotnet test PersonalOS.sln -c Release --no-restore
-
-# 2. Run the WPF Desktop app
-dotnet run --project src/PersonalOS.Desktop/PersonalOS.Desktop.csproj
 
 # 3. Publish self-contained win-x64 executable (+ Inno Setup installer if ISCC.exe is installed)
 .\publish.ps1
