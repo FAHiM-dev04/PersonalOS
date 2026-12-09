@@ -12,7 +12,7 @@
                         Command="{Binding SaveSettingsCommand}" />
             </Grid>
 
-            <TextBlock Text="{Binding StatusMessage}" Foreground="{DynamicResource MintAccentBrush}" FontSize="12.5" Margin="0,0,0,10"
+            <TextBlock Text="{Binding StatusMessage}" Foreground="{DynamicResource MintTextBrush}" FontSize="12.5" Margin="0,0,0,10"
                        Visibility="{Binding StatusMessage, Converter={StaticResource NullToVis}}" />
             <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource DangerBrush}" FontSize="12.5" Margin="0,0,0,10"
                        Visibility="{Binding ErrorMessage, Converter={StaticResource NullToVis}}" />

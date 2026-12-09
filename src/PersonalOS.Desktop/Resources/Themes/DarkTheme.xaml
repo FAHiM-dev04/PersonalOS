@@ -4,18 +4,19 @@
     <Color x:Key="CanvasBackgroundColor">#131416</Color>
     <Color x:Key="DotGridColor">#26282E</Color>
     <Color x:Key="SurfaceCardColor">#1D1F22</Color>
-    <Color x:Key="SurfaceElevatedColor">#24262A</Color>
-    <Color x:Key="SurfacePillColor">#292B30</Color>
-    <Color x:Key="SurfaceHoverColor">#32353B</Color>
+    <Color x:Key="SurfaceElevatedColor">#26292E</Color>
+    <Color x:Key="SurfacePillColor">#2B2E34</Color>
+    <Color x:Key="SurfaceHoverColor">#353941</Color>
     <Color x:Key="SidebarBackgroundColor">#18191C</Color>
     <Color x:Key="TopBarBackgroundColor">#1C1D20</Color>
-    <Color x:Key="BorderSubtleColor">#2A2D33</Color>
-    <Color x:Key="BorderStrongColor">#3B3F47</Color>
+    <Color x:Key="BorderSubtleColor">#2E3239</Color>
+    <Color x:Key="BorderStrongColor">#444954</Color>
 
     <Color x:Key="TextPrimaryColor">#F8FAFC</Color>
-    <Color x:Key="TextSecondaryColor">#949AA6</Color>
-    <Color x:Key="TextMutedColor">#666C77</Color>
+    <Color x:Key="TextSecondaryColor">#B4BAC6</Color>
+    <Color x:Key="TextMutedColor">#8C93A0</Color>
 
+    <!-- Card / Badge Surface Accents (paired with dark ink) -->
     <Color x:Key="CoralAccentColor">#E6927E</Color>
     <Color x:Key="CoralInnerRowColor">#DD8773</Color>
     <Color x:Key="CoralHoverRowColor">#D47B66</Color>
@@ -27,11 +28,16 @@
     <Color x:Key="SkyAccentColor">#A8C7FA</Color>
     <Color x:Key="SkyInkColor">#161719</Color>
 
-    <Color x:Key="PrimaryBlueColor">#2563EB</Color>
+    <!-- High-Contrast Semantic Foreground Text Brushes (for use on SurfaceCard / SurfacePill) -->
+    <Color x:Key="CoralTextColor">#F09D8A</Color>
+    <Color x:Key="MintTextColor">#97D8C8</Color>
+    <Color x:Key="SkyTextColor">#A8C7FA</Color>
+
+    <Color x:Key="PrimaryBlueColor">#3B82F6</Color>
     <Color x:Key="DarkNavyColor">#172554</Color>
-    <Color x:Key="SuccessColor">#16A34A</Color>
+    <Color x:Key="SuccessColor">#22C55E</Color>
     <Color x:Key="WarningColor">#F59E0B</Color>
-    <Color x:Key="DangerColor">#DC2626</Color>
+    <Color x:Key="DangerColor">#F87171</Color>
 
     <Color x:Key="FabBackgroundColor">#FFFFFF</Color>
     <Color x:Key="FabForegroundColor">#141517</Color>
@@ -61,6 +67,10 @@
 
     <SolidColorBrush x:Key="SkyAccentBrush" Color="{StaticResource SkyAccentColor}" />
     <SolidColorBrush x:Key="SkyInkBrush" Color="{StaticResource SkyInkColor}" />
+
+    <SolidColorBrush x:Key="CoralTextBrush" Color="{StaticResource CoralTextColor}" />
+    <SolidColorBrush x:Key="MintTextBrush" Color="{StaticResource MintTextColor}" />
+    <SolidColorBrush x:Key="SkyTextBrush" Color="{StaticResource SkyTextColor}" />
 
     <SolidColorBrush x:Key="PrimaryBlueBrush" Color="{StaticResource PrimaryBlueColor}" />
     <SolidColorBrush x:Key="DarkNavyBrush" Color="{StaticResource DarkNavyColor}" />

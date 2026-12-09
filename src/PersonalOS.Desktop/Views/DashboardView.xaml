@@ -125,7 +125,7 @@
                         <!-- Signature Dark KPI + Diagonal Hatched 7-Day Habit Bars -->
                         <Border Style="{StaticResource BentoCardStyle}" Margin="0,0,0,14">
                             <StackPanel>
-                                <TextBlock FontSize="36" FontWeight="Bold" Foreground="{DynamicResource MintAccentBrush}">
+                                <TextBlock FontSize="36" FontWeight="Bold" Foreground="{DynamicResource MintTextBrush}">
                                     <Run Text="{Binding HabitSuccessRatePercent, Mode=OneWay}" /><Run Text="%" />
                                 </TextBlock>
                                 <TextBlock Text="Habit success rate" Style="{StaticResource MutedLabelStyle}" Margin="0,2,0,16" />
@@ -192,7 +192,7 @@
                                 <Border Background="{DynamicResource SurfacePillBrush}" CornerRadius="14" Padding="12" Margin="0,0,0,8">
                                     <StackPanel>
                                         <TextBlock Text="Current Balance" Style="{StaticResource MutedLabelStyle}" />
-                                        <TextBlock FontSize="20" FontWeight="Bold" Foreground="{DynamicResource SkyAccentBrush}" Margin="0,2,0,0">
+                                        <TextBlock FontSize="20" FontWeight="Bold" Foreground="{DynamicResource SkyTextBrush}" Margin="0,2,0,0">
                                             <Run Text="{Binding CurrencySymbol, Mode=OneWay}" />
                                             <Run Text="{Binding CurrentBalance, StringFormat=N2, Mode=OneWay}" />
                                         </TextBlock>
@@ -208,7 +208,7 @@
                                     <Border Grid.Column="0" Background="{DynamicResource SurfacePillBrush}" CornerRadius="14" Padding="10">
                                         <StackPanel>
                                             <TextBlock Text="Month Income" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                            <TextBlock FontSize="14" FontWeight="Bold" Foreground="{DynamicResource MintAccentBrush}" Margin="0,2,0,0">
+                                            <TextBlock FontSize="14" FontWeight="Bold" Foreground="{DynamicResource MintTextBrush}" Margin="0,2,0,0">
                                                 <Run Text="{Binding CurrencySymbol, Mode=OneWay}" /><Run Text="{Binding MonthlyIncome, StringFormat=N0, Mode=OneWay}" />
                                             </TextBlock>
                                         </StackPanel>
@@ -216,7 +216,7 @@
                                     <Border Grid.Column="2" Background="{DynamicResource SurfacePillBrush}" CornerRadius="14" Padding="10">
                                         <StackPanel>
                                             <TextBlock Text="Month Expense" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                            <TextBlock FontSize="14" FontWeight="Bold" Foreground="{DynamicResource CoralAccentBrush}" Margin="0,2,0,0">
+                                            <TextBlock FontSize="14" FontWeight="Bold" Foreground="{DynamicResource CoralTextBrush}" Margin="0,2,0,0">
                                                 <Run Text="{Binding CurrencySymbol, Mode=OneWay}" /><Run Text="{Binding MonthlyExpenses, StringFormat=N0, Mode=OneWay}" />
                                             </TextBlock>
                                         </StackPanel>
@@ -411,7 +411,7 @@
                                                         <Grid Width="18" Height="18">
                                                             <Ellipse Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1.5" />
                                                             <materialDesign:PackIcon Kind="Check" Width="13" Height="13"
-                                                                                     Foreground="{DynamicResource MintAccentBrush}"
+                                                                                     Foreground="{DynamicResource MintTextBrush}"
                                                                                      HorizontalAlignment="Center" VerticalAlignment="Center"
                                                                                      Visibility="{Binding IsCompleted, Converter={StaticResource BoolToVis}}" />
                                                         </Grid>
@@ -457,7 +457,7 @@
                                                         <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                                         <TextBlock Text="{Binding DueDateLocal, StringFormat='Due {0:MMM dd, h:mm tt}'}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" />
                                                     </StackPanel>
-                                                    <TextBlock Grid.Column="2" Text="{Binding EffectiveStatus}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource CoralAccentBrush}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding EffectiveStatus}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource CoralTextBrush}" VerticalAlignment="Center" />
                                                 </Grid>
                                             </Border>
                                         </DataTemplate>
@@ -547,7 +547,18 @@
                                                                 </TextBlock.Style>
                                                             </TextBlock>
                                                             <Border Background="#26000000" CornerRadius="10" Padding="7,2" HorizontalAlignment="Left" Margin="0,8,0,0">
-                                                                <TextBlock Text="{Binding TagLabel}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                <TextBlock Text="{Binding TagLabel}" FontSize="10" FontWeight="SemiBold">
+                                                                    <TextBlock.Style>
+                                                                        <Style TargetType="TextBlock">
+                                                                            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
+                                                                                    <Setter Property="Foreground" Value="{DynamicResource CoralInkBrush}" />
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </TextBlock.Style>
+                                                                </TextBlock>
                                                             </Border>
                                                         </StackPanel>
                                                         <StackPanel Grid.Column="1">
@@ -563,8 +574,19 @@
                                                                     </Style>
                                                                 </TextBlock.Style>
                                                             </TextBlock>
-                                                            <TextBlock Text="{Binding Subtitle}" FontSize="11.5" Opacity="0.8" TextWrapping="Wrap" Margin="0,3,0,0"
-                                                                       Visibility="{Binding Subtitle, Converter={StaticResource NullToVis}}" />
+                                                            <TextBlock Text="{Binding Subtitle}" FontSize="11.5" Opacity="0.85" TextWrapping="Wrap" Margin="0,3,0,0"
+                                                                       Visibility="{Binding Subtitle, Converter={StaticResource NullToVis}}">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
+                                                                                <Setter Property="Foreground" Value="{DynamicResource CoralInkBrush}" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
                                                         </StackPanel>
                                                     </Grid>
                                                 </Border>
@@ -588,7 +610,7 @@
                                                         <TextBlock Text="{Binding TimeLabel}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
                                                         <StackPanel Grid.Column="1">
                                                             <TextBlock Text="{Binding Title}" FontSize="13.5" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                                            <TextBlock Text="{Binding TagLabel}" FontSize="10.5" Foreground="{DynamicResource MintAccentBrush}" Margin="0,2,0,0" />
+                                                            <TextBlock Text="{Binding TagLabel}" FontSize="10.5" Foreground="{DynamicResource MintTextBrush}" Margin="0,2,0,0" />
                                                         </StackPanel>
                                                     </Grid>
                                                 </Border>
@@ -612,7 +634,7 @@
                                                         <TextBlock Text="{Binding TimeLabel}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
                                                         <StackPanel Grid.Column="1">
                                                             <TextBlock Text="{Binding Title}" FontSize="13.5" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                                            <TextBlock Text="{Binding TagLabel}" FontSize="10.5" Foreground="{DynamicResource SkyAccentBrush}" Margin="0,2,0,0" />
+                                                            <TextBlock Text="{Binding TagLabel}" FontSize="10.5" Foreground="{DynamicResource SkyTextBrush}" Margin="0,2,0,0" />
                                                         </StackPanel>
                                                     </Grid>
                                                 </Border>

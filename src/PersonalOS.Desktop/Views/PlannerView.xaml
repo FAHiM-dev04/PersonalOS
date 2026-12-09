@@ -132,7 +132,7 @@
                                                 </StackPanel>
                                             </Grid>
                                             <TextBlock Text="{Binding Content}" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" MaxHeight="110" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Text="{Binding TagsCsv}" FontSize="11" Foreground="{DynamicResource MintAccentBrush}" Margin="0,8,0,0" />
+                                            <TextBlock Text="{Binding TagsCsv}" FontSize="11" Foreground="{DynamicResource MintTextBrush}" Margin="0,8,0,0" />
                                         </StackPanel>
                                     </Border>
                                 </DataTemplate>

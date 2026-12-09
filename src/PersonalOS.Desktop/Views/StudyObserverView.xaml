@@ -33,7 +33,7 @@
                     <Border Grid.Column="0" Style="{StaticResource BentoCardStyle}" Padding="28">
                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                             <Border Background="{DynamicResource SurfacePillBrush}" CornerRadius="16" Padding="14,5" HorizontalAlignment="Center" Margin="0,0,0,18">
-                                <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource MintAccentBrush}">
+                                <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource MintTextBrush}">
                                     <Run Text="{Binding Timer.Mode, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Timer.CourseLabel, Mode=OneWay}" />
                                 </TextBlock>
                             </Border>
@@ -103,7 +103,7 @@
 
                             <Border Background="{DynamicResource SurfacePillBrush}" CornerRadius="12" Padding="12" Margin="0,6,0,0">
                                 <StackPanel>
-                                    <TextBlock Text="Privacy Guarantee" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource MintAccentBrush}" />
+                                    <TextBlock Text="Privacy Guarantee" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource MintTextBrush}" />
                                     <TextBlock Text="Only system idle duration and active app process name (when enabled) are inspected locally. Zero keylogging, zero screenshots, zero external uploads."
                                                FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,3,0,0" />
                                 </StackPanel>
@@ -137,10 +137,10 @@
                                                 <StackPanel Orientation="Horizontal">
                                                     <TextBlock Text="{Binding CourseName}" FontSize="14" FontWeight="SemiBold" />
                                                     <Border Background="{DynamicResource SurfacePillBrush}" CornerRadius="8" Padding="8,2" Margin="8,0,0,0">
-                                                        <TextBlock Text="{Binding Mode}" FontSize="10.5" Foreground="{DynamicResource SkyAccentBrush}" />
+                                                        <TextBlock Text="{Binding Mode}" FontSize="10.5" Foreground="{DynamicResource SkyTextBrush}" />
                                                     </Border>
                                                     <Border Background="{DynamicResource SurfacePillBrush}" CornerRadius="8" Padding="8,2" Margin="6,0,0,0">
-                                                        <TextBlock Text="{Binding Status}" FontSize="10.5" Foreground="{DynamicResource CoralAccentBrush}" />
+                                                        <TextBlock Text="{Binding Status}" FontSize="10.5" Foreground="{DynamicResource CoralTextBrush}" />
                                                     </Border>
                                                 </StackPanel>
                                                 <TextBlock FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0">
@@ -237,7 +237,7 @@
                                                 <Border Background="{DynamicResource SurfacePillBrush}" CornerRadius="10" Padding="10" Margin="0,0,0,6">
                                                     <Grid>
                                                         <TextBlock Text="{Binding CourseLabel}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                                        <TextBlock HorizontalAlignment="Right" FontSize="12" Foreground="{DynamicResource MintAccentBrush}" FontWeight="Bold">
+                                                        <TextBlock HorizontalAlignment="Right" FontSize="12" Foreground="{DynamicResource MintTextBrush}" FontWeight="Bold">
                                                             <Run Text="{Binding TotalMinutes, Mode=OneWay}" /><Run Text="m (" /><Run Text="{Binding Percentage, StringFormat=N0, Mode=OneWay}" /><Run Text="%)" />
                                                         </TextBlock>
                                                     </Grid>
