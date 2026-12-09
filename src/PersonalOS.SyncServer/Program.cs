@@ -19,12 +19,19 @@ if (int.TryParse(Environment.GetEnvironmentVariable("PORT"), out var cloudPort) 
 }
 
 var jwtSection = builder.Configuration.GetSection("Jwt");
-builder.Services.Configure<JwtOptions>(jwtSection);
 var jwtOptions = jwtSection.Get<JwtOptions>() ?? new JwtOptions();
-if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("JWT_SIGNING_KEY")))
+var envJwtKey = Environment.GetEnvironmentVariable("JWT_SIGNING_KEY");
+if (!string.IsNullOrWhiteSpace(envJwtKey))
 {
-    jwtOptions.SigningKey = Environment.GetEnvironmentVariable("JWT_SIGNING_KEY")!;
+    jwtOptions.SigningKey = envJwtKey;
 }
+builder.Services.Configure<JwtOptions>(opt =>
+{
+    opt.SigningKey = jwtOptions.SigningKey;
+    opt.Issuer = jwtOptions.Issuer;
+    opt.Audience = jwtOptions.Audience;
+    opt.ExpirationDays = jwtOptions.ExpirationDays;
+});
 
 // Database: PostgreSQL (DATABASE_URL or ConnectionStrings:Postgres) or local SQLite fallback
 var databaseUrl = Environment.GetEnvironmentVariable("DATABASE_URL")
