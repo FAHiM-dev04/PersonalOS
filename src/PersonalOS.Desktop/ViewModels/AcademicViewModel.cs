@@ -21,6 +21,8 @@ public partial class AcademicViewModel : BaseViewModel
     [ObservableProperty] private Guid? _filterCourseId;
     [ObservableProperty] private bool _showArchivedCourses;
 
+    partial void OnShowArchivedCoursesChanged(bool value) => _ = LoadAsync();
+
     // Semester editor
     [ObservableProperty] private Guid? _editSemesterId;
     [ObservableProperty] private string _semesterName = string.Empty;
@@ -294,6 +296,23 @@ public partial class AcademicViewModel : BaseViewModel
             var svc = scope.ServiceProvider.GetRequiredService<AcademicService>();
             await svc.ArchiveCourseAsync(dto.Id, !dto.IsArchived);
         }, dto.IsArchived ? "Course restored." : "Course archived.");
+        await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task DeleteCourseAsync(CourseSummaryDto dto)
+    {
+        await RunSafeAsync(async () =>
+        {
+            using var scope = _scopeFactory.CreateScope();
+            var svc = scope.ServiceProvider.GetRequiredService<AcademicService>();
+            await svc.DeleteCourseSafelyAsync(dto.Id);
+            if (SelectedCourseForResources?.Id == dto.Id)
+            {
+                SelectedCourseForResources = null;
+                SelectedCourseResources.Clear();
+            }
+        }, "Course deleted.");
         await LoadAsync();
     }
 

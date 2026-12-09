@@ -95,7 +95,12 @@ public sealed class AcademicService
 
         if (semester.HasActiveDependencies())
         {
-            throw new DomainException("Cannot permanently delete a semester that contains courses. Archive it instead.");
+            var remaining = semester.Courses.Where(c => !c.IsDeleted).ToList();
+            if (remaining.All(c => c.IsArchived))
+            {
+                throw new DomainException("This semester still contains archived course(s). Enable 'Show Archived' in the Courses tab to delete or restore them first.");
+            }
+            throw new DomainException("Cannot permanently delete a semester that contains courses. Delete its courses first or archive the semester.");
         }
 
         semester.MarkDeleted(_clock.UtcNow);

@@ -93,10 +93,19 @@ class PersonalOsRepository(private val context: Context) {
 
     suspend fun deleteSemesterSafely(id: String) = withContext(Dispatchers.IO) {
         val db = writableDb()
-        db.rawQuery("SELECT COUNT(*) FROM courses WHERE semester_id = ? AND is_deleted = 0", arrayOf(id)).use { c ->
-            if (c.moveToFirst() && c.getInt(0) > 0) {
-                throw DomainValidationException("Cannot delete a semester that has courses. Archive it instead.")
+        var total = 0
+        var active = 0
+        db.rawQuery("SELECT COUNT(*), COALESCE(SUM(CASE WHEN is_archived = 0 THEN 1 ELSE 0 END), 0) FROM courses WHERE semester_id = ? AND is_deleted = 0", arrayOf(id)).use { c ->
+            if (c.moveToFirst()) {
+                total = c.getInt(0)
+                active = c.getInt(1)
             }
+        }
+        if (total > 0) {
+            if (active == 0) {
+                throw DomainValidationException("This semester still contains archived course(s). Enable 'Show Archived' in Courses to delete or restore them first.")
+            }
+            throw DomainValidationException("Cannot delete a semester that has courses. Delete its courses first or archive it.")
         }
         db.execSQL("UPDATE semesters SET is_deleted = 1, updated_at_utc = ? WHERE id = ?", arrayOf<Any?>(System.currentTimeMillis(), id))
         notifyChanged()
@@ -152,6 +161,19 @@ class PersonalOsRepository(private val context: Context) {
             "UPDATE courses SET is_archived = ?, updated_at_utc = ? WHERE id = ?",
             arrayOf<Any?>(if (archive) 1 else 0, System.currentTimeMillis(), id)
         )
+        notifyChanged()
+    }
+
+    suspend fun deleteCourseSafely(id: String) = withContext(Dispatchers.IO) {
+        val db = writableDb()
+        fun countIn(table: String): Int =
+            db.rawQuery("SELECT COUNT(*) FROM $table WHERE course_id = ? AND is_deleted = 0", arrayOf(id)).use { c ->
+                if (c.moveToFirst()) c.getInt(0) else 0
+            }
+        if (countIn("assignments") > 0 || countIn("examinations") > 0 || countIn("study_sessions") > 0) {
+            throw DomainValidationException("Cannot delete a course that has assignments, exams, or study sessions. Archive it instead.")
+        }
+        db.execSQL("UPDATE courses SET is_deleted = 1, updated_at_utc = ? WHERE id = ?", arrayOf<Any?>(System.currentTimeMillis(), id))
         notifyChanged()
     }
 

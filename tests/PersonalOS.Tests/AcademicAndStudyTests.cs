@@ -80,4 +80,27 @@ public sealed class AcademicAndStudyTests
         await Assert.ThrowsAsync<DomainException>(() => h.AcademicService.DeleteSemesterAsync(sem.Id));
         await Assert.ThrowsAsync<DomainException>(() => h.AcademicService.DeleteCourseSafelyAsync(course.Id));
     }
+
+    [Fact]
+    public async Task SemesterDeletion_SucceedsAfterDeletingArchivedCourseWithNoHistory()
+    {
+        await using var holder = new AsyncDisposableHarness();
+        var h = holder.Harness;
+        await h.InitializeAsync();
+
+        var sem = await h.AcademicService.SaveSemesterAsync(new SaveSemesterRequest(
+            null, "Test Semester", "TS1", new DateOnly(2026, 9, 1), new DateOnly(2026, 12, 31), false, false, null));
+
+        var course = await h.AcademicService.SaveCourseAsync(new SaveCourseRequest(
+            null, sem.Id, "TST101", "Temp Course", 3.0m, null, null, null, null, "#E6927E", false));
+
+        await h.AcademicService.ArchiveCourseAsync(course.Id, archive: true);
+        var ex = await Assert.ThrowsAsync<DomainException>(() => h.AcademicService.DeleteSemesterAsync(sem.Id));
+        Assert.Contains("archived", ex.Message, StringComparison.OrdinalIgnoreCase);
+
+        await h.AcademicService.DeleteCourseSafelyAsync(course.Id);
+        await h.AcademicService.DeleteSemesterAsync(sem.Id);
+
+        Assert.DoesNotContain(await h.AcademicService.GetSemestersAsync(includeArchived: true), s => s.Id == sem.Id);
+    }
 }

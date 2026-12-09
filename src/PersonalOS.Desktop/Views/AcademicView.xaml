@@ -87,6 +87,12 @@
                     </Grid.ColumnDefinitions>
                     <ScrollViewer Grid.Column="0">
                         <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                <CheckBox Content="Show Archived Courses"
+                                          IsChecked="{Binding ShowArchivedCourses}"
+                                          Foreground="{DynamicResource TextSecondaryBrush}"
+                                          FontSize="12.5" />
+                            </StackPanel>
                             <TextBlock Text="No courses added yet."
                                        Style="{StaticResource MutedLabelStyle}"
                                        Visibility="{Binding Courses.Count, Converter={StaticResource CountToEmptyVis}}" />
@@ -101,9 +107,15 @@
                                         <Border Style="{StaticResource BentoCardStyle}" Width="290" Margin="0,0,12,12">
                                             <StackPanel>
                                                 <Grid Margin="0,0,0,10">
-                                                    <Border Background="{Binding ColorHex, Converter={StaticResource HexToBrush}}" CornerRadius="10" Padding="10,4" HorizontalAlignment="Left">
-                                                        <TextBlock Text="{Binding Code}" FontSize="11" FontWeight="Bold" Foreground="#161719" />
-                                                    </Border>
+                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                                                        <Border Background="{Binding ColorHex, Converter={StaticResource HexToBrush}}" CornerRadius="10" Padding="10,4">
+                                                            <TextBlock Text="{Binding Code}" FontSize="11" FontWeight="Bold" Foreground="#161719" />
+                                                        </Border>
+                                                        <Border Background="{DynamicResource SurfacePillBrush}" CornerRadius="10" Padding="8,4" Margin="6,0,0,0"
+                                                                Visibility="{Binding IsArchived, Converter={StaticResource BoolToVis}}">
+                                                            <TextBlock Text="ARCHIVED" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                        </Border>
+                                                    </StackPanel>
                                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                                         <Button Style="{StaticResource GhostIconButtonStyle}" ToolTip="Resources"
                                                                 Command="{Binding DataContext.SelectCourseForResourcesCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
@@ -113,9 +125,13 @@
                                                                 Command="{Binding DataContext.OpenEditCourseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
                                                             <materialDesign:PackIcon Kind="PencilOutline" Width="16" Height="16" />
                                                         </Button>
-                                                        <Button Style="{StaticResource GhostIconButtonStyle}" ToolTip="Archive"
+                                                        <Button Style="{StaticResource GhostIconButtonStyle}" ToolTip="Archive / Restore"
                                                                 Command="{Binding DataContext.ArchiveCourseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
                                                             <materialDesign:PackIcon Kind="ArchiveOutline" Width="16" Height="16" />
+                                                        </Button>
+                                                        <Button Style="{StaticResource GhostIconButtonStyle}" ToolTip="Delete Course"
+                                                                Command="{Binding DataContext.DeleteCourseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                                                            <materialDesign:PackIcon Kind="DeleteOutline" Width="16" Height="16" />
                                                         </Button>
                                                     </StackPanel>
                                                 </Grid>

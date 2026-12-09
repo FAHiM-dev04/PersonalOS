@@ -113,32 +113,58 @@ fun AcademicScreen(
                 }
             }
 
-            1 -> LazyColumn(
-                contentPadding = PaddingValues(bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                if (state.courses.isEmpty()) {
-                    item { BentoCard(Modifier.fillMaxWidth()) { Text("Create a semester first, then tap + to add courses.", color = palette.textSecondary) } }
+            1 -> Column(modifier = Modifier.fillMaxSize()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterPillChip(
+                        label = if (state.showArchivedCourses) "Showing Archived" else "Show Archived",
+                        selected = state.showArchivedCourses,
+                        onClick = { vm.toggleShowArchivedCourses() }
+                    )
                 }
-                items(state.courses, key = { it.id }) { course ->
-                    val courseAssignments = state.assignments.filter { it.courseId == course.id }
-                    val progress = DomainRules.calculateCourseProgressPercent(courseAssignments)
-                    val studyMins = state.studySessions.filter { it.courseId == course.id }.sumOf { it.netStudySeconds } / 60
+                Spacer(Modifier.height(10.dp))
+                LazyColumn(
+                    contentPadding = PaddingValues(bottom = 96.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    if (state.courses.isEmpty()) {
+                        item { BentoCard(Modifier.fillMaxWidth()) { Text("No visible courses. Tap + to add one or toggle 'Show Archived'.", color = palette.textSecondary) } }
+                    }
+                    items(state.courses, key = { it.id }) { course ->
+                        val courseAssignments = state.assignments.filter { it.courseId == course.id }
+                        val progress = DomainRules.calculateCourseProgressPercent(courseAssignments)
+                        val studyMins = state.studySessions.filter { it.courseId == course.id }.sumOf { it.netStudySeconds } / 60
 
-                    BentoCard(modifier = Modifier.fillMaxWidth()) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(parseColorOrFallback(course.colorHex, palette.coralAccent))
-                                    .padding(horizontal = 10.dp, vertical = 4.dp)
-                            ) {
-                                Text(course.code, style = MaterialTheme.typography.labelMedium, color = palette.coralInk)
+                        BentoCard(modifier = Modifier.fillMaxWidth()) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(parseColorOrFallback(course.colorHex, palette.coralAccent))
+                                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                                    ) {
+                                        Text(course.code, style = MaterialTheme.typography.labelMedium, color = palette.coralInk)
+                                    }
+                                    if (course.isArchived) {
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(palette.surfacePill)
+                                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                                        ) {
+                                            Text("ARCHIVED", style = MaterialTheme.typography.labelSmall, color = palette.textSecondary)
+                                        }
+                                    }
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    IconButton(onClick = { vm.archiveCourse(course.id, !course.isArchived) }) {
+                                        Icon(Icons.Outlined.Archive, contentDescription = if (course.isArchived) "Restore" else "Archive", tint = palette.textSecondary)
+                                    }
+                                    IconButton(onClick = { vm.deleteCourse(course.id) }) {
+                                        Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete", tint = palette.textSecondary)
+                                    }
+                                }
                             }
-                            IconButton(onClick = { vm.archiveCourse(course.id, true) }) {
-                                Icon(Icons.Outlined.Archive, contentDescription = "Archive", tint = palette.textSecondary)
-                            }
-                        }
                         Spacer(Modifier.height(6.dp))
                         Text(course.name, style = MaterialTheme.typography.titleLarge, color = palette.textPrimary)
                         if (course.instructor.isNotBlank()) {
@@ -159,6 +185,7 @@ fun AcademicScreen(
                         )
                     }
                 }
+            }
             }
 
             2 -> Column(modifier = Modifier.fillMaxSize()) {

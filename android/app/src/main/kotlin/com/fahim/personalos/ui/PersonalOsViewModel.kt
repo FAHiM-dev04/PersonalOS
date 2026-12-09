@@ -71,6 +71,7 @@ data class PersonalOsUiState(
     val habits: List<Habit> = emptyList(),
     val habitRecords: List<HabitRecord> = emptyList(),
     val reminders: List<ReminderItem> = emptyList(),
+    val showArchivedCourses: Boolean = false,
     val selectedDashboardFilter: String = "All",
     val selectedCalendarDate: LocalDate = LocalDate.now(),
     val selectedFinanceMonth: YearMonth = YearMonth.now(),
@@ -237,7 +238,7 @@ class PersonalOsViewModel(application: Application) : AndroidViewModel(applicati
         val settings = repo.getSettings()
         val ym = _uiState.value.selectedFinanceMonth
         val semesters = repo.getSemesters()
-        val courses = repo.getCourses()
+        val courses = repo.getCourses(includeArchived = _uiState.value.showArchivedCourses)
         val assignments = repo.getAssignments()
         val exams = repo.getExaminations()
         val categories = repo.getCategories()
@@ -310,7 +311,13 @@ class PersonalOsViewModel(application: Application) : AndroidViewModel(applicati
     fun saveSemester(semester: Semester) = runAction("Semester saved.") { repo.saveSemester(semester) }
     fun deleteSemester(id: String) = runAction("Semester deleted.") { repo.deleteSemesterSafely(id) }
     fun saveCourse(course: Course) = runAction("Course saved.") { repo.saveCourse(course) }
-    fun archiveCourse(id: String, archive: Boolean) = runAction("Course updated.") { repo.toggleArchiveCourse(id, archive) }
+    fun archiveCourse(id: String, archive: Boolean) = runAction(if (archive) "Course archived." else "Course restored.") { repo.toggleArchiveCourse(id, archive) }
+    fun deleteCourse(id: String) = runAction("Course deleted.") { repo.deleteCourseSafely(id) }
+    fun toggleShowArchivedCourses() {
+        val next = !_uiState.value.showArchivedCourses
+        _uiState.update { it.copy(showArchivedCourses = next) }
+        runAction { reloadAll() }
+    }
     fun saveAssignment(assignment: Assignment) = runAction("Assignment saved.") { repo.saveAssignment(assignment) }
     fun submitAssignment(id: String) = runAction("Marked as submitted.") { repo.markAssignmentSubmitted(id) }
     fun archiveAssignment(id: String) = runAction("Assignment archived.") { repo.archiveAssignment(id) }
