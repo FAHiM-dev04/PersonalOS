@@ -43,7 +43,3 @@ PersonalOS.sln
 ```
 
 
-
-# 3. Publish self-contained win-x64 executable (+ Inno Setup installer if ISCC.exe is installed)
-.\publish.ps1
-```
