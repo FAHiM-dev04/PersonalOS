@@ -24,8 +24,51 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <!-- Left Column: Appearance, Finance, Study Observer -->
+                <!-- Left Column: Account Sync, Appearance, Finance, Study Observer -->
                 <StackPanel Grid.Column="0">
+                    <Border Style="{StaticResource BentoCardStyle}" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="PersonalOS Account &amp; Real-Time Sync" Style="{StaticResource CardTitleStyle}" Margin="0,0,0,6" />
+                            <TextBlock Text="{Binding SyncAccountSummary}" Foreground="{DynamicResource MintTextBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10" />
+
+                            <TextBlock Text="Sync Server URL" Style="{StaticResource MutedLabelStyle}" />
+                            <TextBox Text="{Binding SyncServerUrl, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource RoundedTextBoxStyle}" Margin="0,4,0,10" />
+
+                            <Grid Margin="0,0,0,12" Visibility="{Binding IsSignedIn, Converter={StaticResource InvBoolToVis}}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Email Address" Style="{StaticResource MutedLabelStyle}" />
+                                    <TextBox Text="{Binding SyncEmail, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource RoundedTextBoxStyle}" Margin="0,4,0,0" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Password" Style="{StaticResource MutedLabelStyle}" />
+                                    <PasswordBox x:Name="SyncPasswordBox"
+                                                 PasswordChanged="SyncPasswordBox_OnPasswordChanged"
+                                                 Background="{DynamicResource SurfacePillBrush}"
+                                                 Foreground="{DynamicResource TextPrimaryBrush}"
+                                                 BorderBrush="{DynamicResource BorderStrongBrush}"
+                                                 BorderThickness="1"
+                                                 Padding="10,7"
+                                                 Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Grid>
+
+                            <StackPanel Orientation="Horizontal" Visibility="{Binding IsSignedIn, Converter={StaticResource InvBoolToVis}}">
+                                <Button Content="Sign In" Style="{StaticResource PrimaryPillButtonStyle}" Command="{Binding SignInSyncCommand}" Margin="0,0,8,0" />
+                                <Button Content="Create Account" Style="{StaticResource OutlinedPillButtonStyle}" Command="{Binding RegisterSyncCommand}" />
+                            </StackPanel>
+
+                            <StackPanel Orientation="Horizontal" Visibility="{Binding IsSignedIn, Converter={StaticResource BoolToVis}}">
+                                <Button Content="Sync Now" Style="{StaticResource PrimaryPillButtonStyle}" Command="{Binding SyncNowCommand}" Margin="0,0,8,0" />
+                                <Button Content="Sign Out" Style="{StaticResource OutlinedPillButtonStyle}" Command="{Binding SignOutSyncCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
                     <Border Style="{StaticResource BentoCardStyle}" Margin="0,0,0,14">
                         <StackPanel>
                             <TextBlock Text="Appearance &amp; Profile" Style="{StaticResource CardTitleStyle}" Margin="0,0,0,12" />

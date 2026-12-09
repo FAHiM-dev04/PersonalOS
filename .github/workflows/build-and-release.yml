@@ -24,10 +24,14 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Restore dependencies
-        run: dotnet restore PersonalOS.sln -r win-x64
+        run: |
+          dotnet restore PersonalOS.sln -r win-x64
+          dotnet restore src/PersonalOS.SyncServer/PersonalOS.SyncServer.csproj
 
       - name: Build Release
-        run: dotnet build PersonalOS.sln -c Release --no-restore
+        run: |
+          dotnet build PersonalOS.sln -c Release --no-restore
+          dotnet build src/PersonalOS.SyncServer/PersonalOS.SyncServer.csproj -c Release --no-restore
 
       - name: Run xUnit tests
         run: dotnet test PersonalOS.sln -c Release --no-restore --verbosity normal

@@ -16,6 +16,7 @@ public partial class MainViewModel : BaseViewModel
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IThemeService _themeService;
     private readonly IBackupService _backupService;
+    private readonly ISyncService _syncService;
 
     [ObservableProperty] private BaseViewModel _currentViewModel;
     [ObservableProperty] private AppRoute _activeRoute = AppRoute.Dashboard;
@@ -23,6 +24,8 @@ public partial class MainViewModel : BaseViewModel
     [ObservableProperty] private bool _isNotificationDrawerOpen;
     [ObservableProperty] private string _globalSearchQuery = string.Empty;
     [ObservableProperty] private string _userDisplayName = "Scholar";
+    [ObservableProperty] private string _syncBadgeText = "Offline Mode";
+    [ObservableProperty] private bool _isSyncLive;
     [ObservableProperty] private int _unreadNotificationsCount;
     [ObservableProperty] private string _toastMessage = string.Empty;
     [ObservableProperty] private bool _isToastVisible;
@@ -44,6 +47,7 @@ public partial class MainViewModel : BaseViewModel
         IThemeService themeService,
         IBackupService backupService,
         INotificationService notificationService,
+        ISyncService syncService,
         StudyTimerCoordinator timerCoordinator,
         DashboardViewModel dashboardVm,
         AcademicViewModel academicVm,
@@ -58,6 +62,7 @@ public partial class MainViewModel : BaseViewModel
         _scopeFactory = scopeFactory;
         _themeService = themeService;
         _backupService = backupService;
+        _syncService = syncService;
         TimerCoordinator = timerCoordinator;
         DashboardVm = dashboardVm;
         AcademicVm = academicVm;
@@ -69,6 +74,33 @@ public partial class MainViewModel : BaseViewModel
 
         _currentViewModel = DashboardVm;
         DashboardVm.AttachNavigator(r => _ = NavigateAsync(r));
+
+        _syncService.StatusChanged += (_, status) =>
+        {
+            System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+            {
+                IsSyncLive = status.IsSignedIn && status.IsRealtimeConnected;
+                SyncBadgeText = !status.IsSignedIn
+                    ? "Sign In"
+                    : status.IsSyncing
+                        ? "Syncing..."
+                        : status.IsRealtimeConnected
+                            ? $"{status.Email} · Live"
+                            : $"{status.Email} · Offline";
+                if (!string.IsNullOrWhiteSpace(status.DisplayName))
+                {
+                    UserDisplayName = status.DisplayName;
+                }
+            });
+        };
+
+        _syncService.RemoteDataApplied += (_, _) =>
+        {
+            System.Windows.Application.Current?.Dispatcher.Invoke(async () =>
+            {
+                await CurrentViewModel.InitializeAsync();
+            });
+        };
 
         notificationService.NotificationRaised += (_, msg) =>
         {
@@ -98,6 +130,7 @@ public partial class MainViewModel : BaseViewModel
 
         await RefreshNotificationsAsync();
         await NavigateAsync(AppRoute.Dashboard);
+        _ = _syncService.InitializeAsync();
     }
 
     [RelayCommand]

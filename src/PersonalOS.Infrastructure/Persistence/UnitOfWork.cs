@@ -1,18 +1,28 @@
 using PersonalOS.Application.Abstractions.Persistence;
+using PersonalOS.Application.Abstractions.Services;
 
 namespace PersonalOS.Infrastructure.Persistence;
 
 public sealed class UnitOfWork : IUnitOfWork
 {
     private readonly ApplicationDbContext _db;
+    private readonly ILocalChangeNotifier? _changeNotifier;
 
-    public UnitOfWork(ApplicationDbContext db)
+    public UnitOfWork(ApplicationDbContext db, ILocalChangeNotifier? changeNotifier = null)
     {
         _db = db;
+        _changeNotifier = changeNotifier;
     }
 
-    public Task<int> SaveChangesAsync(CancellationToken ct = default) =>
-        _db.SaveChangesAsync(ct);
+    public async Task<int> SaveChangesAsync(CancellationToken ct = default)
+    {
+        var count = await _db.SaveChangesAsync(ct);
+        if (count > 0 && _db.Database.CurrentTransaction is null)
+        {
+            _changeNotifier?.NotifyLocalDataChanged();
+        }
+        return count;
+    }
 
     public async Task ExecuteInTransactionAsync(Func<CancellationToken, Task> operation, CancellationToken ct = default)
     {
@@ -27,6 +37,7 @@ public sealed class UnitOfWork : IUnitOfWork
         {
             await operation(ct);
             await tx.CommitAsync(ct);
+            _changeNotifier?.NotifyLocalDataChanged();
         }
         catch
         {
@@ -47,6 +58,7 @@ public sealed class UnitOfWork : IUnitOfWork
         {
             var result = await operation(ct);
             await tx.CommitAsync(ct);
+            _changeNotifier?.NotifyLocalDataChanged();
             return result;
         }
         catch

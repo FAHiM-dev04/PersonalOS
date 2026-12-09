@@ -249,17 +249,31 @@
                         <materialDesign:PackIcon Kind="ThemeLightDark" Width="19" Height="19" />
                     </Button>
 
-                    <!-- User Avatar Pill -->
-                    <Border Background="{DynamicResource SurfacePillBrush}"
-                            CornerRadius="16"
-                            Padding="10,5">
-                        <StackPanel Orientation="Horizontal">
-                            <Border Width="22" Height="22" CornerRadius="11" Background="{DynamicResource SkyAccentBrush}" Margin="0,0,7,0">
-                                <materialDesign:PackIcon Kind="Account" Width="14" Height="14" Foreground="{DynamicResource SkyInkBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
-                            <TextBlock Text="{Binding UserDisplayName}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Border>
+                    <!-- Account & Sync Status Pill -->
+                    <Button Command="{Binding NavigateCommand}"
+                            CommandParameter="{x:Static vm:AppRoute.Settings}"
+                            Cursor="Hand"
+                            ToolTip="Account &amp; Cross-Device Sync">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border Background="{DynamicResource SurfacePillBrush}"
+                                        BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="16"
+                                        Padding="10,5">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Width="22" Height="22" CornerRadius="11" Background="{DynamicResource SkyAccentBrush}" Margin="0,0,7,0">
+                                            <materialDesign:PackIcon Kind="Account" Width="14" Height="14" Foreground="{DynamicResource SkyInkBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding UserDisplayName}" FontSize="12" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding SyncBadgeText}" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
                 </StackPanel>
             </Grid>
         </Border>

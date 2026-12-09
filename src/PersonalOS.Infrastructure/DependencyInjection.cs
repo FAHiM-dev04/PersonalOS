@@ -30,6 +30,9 @@ public static class DependencyInjection
         services.AddSingleton<IBackupService, SqliteBackupService>();
         services.AddSingleton<IActivityObserverService, ActivityObserverService>();
         services.AddSingleton<IFileStorageService, FileStorageService>();
+        services.AddSingleton<CloudSyncService>();
+        services.AddSingleton<ISyncService>(sp => sp.GetRequiredService<CloudSyncService>());
+        services.AddSingleton<ILocalChangeNotifier>(sp => sp.GetRequiredService<CloudSyncService>());
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<IReportExportService, ReportExportService>();
 

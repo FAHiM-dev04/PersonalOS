@@ -194,10 +194,14 @@ data class PersonalOsUiState(
 }
 
 class PersonalOsViewModel(application: Application) : AndroidViewModel(application) {
-    private val repo = (application as PersonalOSApp).repository
+    private val app = application as PersonalOSApp
+    private val repo = app.repository
+    private val sync = app.syncManager
 
     private val _uiState = MutableStateFlow(PersonalOsUiState())
     val uiState: StateFlow<PersonalOsUiState> = _uiState.asStateFlow()
+
+    val syncStatus = sync.status
 
     private val _timerState = MutableStateFlow(StudyTimerUiState())
     val timerState: StateFlow<StudyTimerUiState> = _timerState.asStateFlow()
@@ -447,5 +451,22 @@ class PersonalOsViewModel(application: Application) : AndroidViewModel(applicati
     fun exportCsv(onReady: (File) -> Unit) = runAction {
         val file = repo.exportTransactionsCsv()
         onReady(file)
+    }
+
+    // ---- Account & Real-Time Cloud Sync ----
+    fun signInSync(serverUrl: String, email: String, password: String) = runAction("Signed in and synced.") {
+        sync.login(serverUrl, email, password)
+    }
+
+    fun registerSync(serverUrl: String, email: String, password: String, displayName: String) = runAction("Account created and synced.") {
+        sync.register(serverUrl, email, password, displayName)
+    }
+
+    fun syncNow() = runAction {
+        sync.syncNow()
+    }
+
+    fun signOutSync() = runAction("Signed out. Local data kept offline.") {
+        sync.logout()
     }
 }

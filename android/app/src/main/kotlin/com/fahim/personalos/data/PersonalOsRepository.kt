@@ -21,9 +21,17 @@ class PersonalOsRepository(private val context: Context) {
     private var helper = PersonalOsDbHelper(context)
     private val _dataVersion = MutableStateFlow(0L)
     val dataVersion: StateFlow<Long> = _dataVersion
+    var onLocalChange: (() -> Unit)? = null
+
+    fun getWritableDatabase(): SQLiteDatabase = helper.writableDatabase
+
+    fun notifyRemoteDataApplied() {
+        _dataVersion.value = _dataVersion.value + 1L
+    }
 
     private fun notifyChanged() {
         _dataVersion.value = _dataVersion.value + 1L
+        onLocalChange?.invoke()
     }
 
     private fun writableDb(): SQLiteDatabase = helper.writableDatabase
@@ -286,6 +294,7 @@ class PersonalOsRepository(private val context: Context) {
             put("type", category.type.name)
             put("color_hex", category.colorHex)
             put("is_system_default", if (category.isSystemDefault) 1 else 0)
+            put("updated_at_utc", System.currentTimeMillis())
             put("is_deleted", 0)
         }, SQLiteDatabase.CONFLICT_REPLACE)
         notifyChanged()
@@ -343,8 +352,8 @@ class PersonalOsRepository(private val context: Context) {
 
             if (!tx.savingsGoalId.isNullOrBlank()) {
                 db.execSQL(
-                    "UPDATE savings_goals SET current_minor = current_minor + ?, is_completed = CASE WHEN (current_minor + ?) >= target_minor THEN 1 ELSE 0 END WHERE id = ?",
-                    arrayOf<Any?>(tx.amountMinor, tx.amountMinor, tx.savingsGoalId)
+                    "UPDATE savings_goals SET current_minor = current_minor + ?, is_completed = CASE WHEN (current_minor + ?) >= target_minor THEN 1 ELSE 0 END, updated_at_utc = ? WHERE id = ?",
+                    arrayOf<Any?>(tx.amountMinor, tx.amountMinor, now, tx.savingsGoalId)
                 )
             }
             db.setTransactionSuccessful()
@@ -388,13 +397,14 @@ class PersonalOsRepository(private val context: Context) {
             put("month", budget.month)
             put("limit_minor", budget.limitMinor)
             put("alert_threshold_percent", budget.alertThresholdPercent.coerceIn(1, 100))
+            put("updated_at_utc", System.currentTimeMillis())
             put("is_deleted", 0)
         }, SQLiteDatabase.CONFLICT_REPLACE)
         notifyChanged()
     }
 
     suspend fun deleteBudget(id: String) = withContext(Dispatchers.IO) {
-        writableDb().execSQL("UPDATE budgets SET is_deleted = 1 WHERE id = ?", arrayOf(id))
+        writableDb().execSQL("UPDATE budgets SET is_deleted = 1, updated_at_utc = ? WHERE id = ?", arrayOf<Any?>(System.currentTimeMillis(), id))
         notifyChanged()
     }
 
@@ -430,6 +440,7 @@ class PersonalOsRepository(private val context: Context) {
             put("target_date", goal.targetDateIso)
             put("color_hex", goal.colorHex)
             put("is_completed", if (goal.currentMinor >= goal.targetMinor) 1 else 0)
+            put("updated_at_utc", System.currentTimeMillis())
             put("is_deleted", 0)
         }, SQLiteDatabase.CONFLICT_REPLACE)
         notifyChanged()
@@ -441,8 +452,8 @@ class PersonalOsRepository(private val context: Context) {
         db.beginTransaction()
         try {
             db.execSQL(
-                "UPDATE savings_goals SET current_minor = current_minor + ?, is_completed = CASE WHEN (current_minor + ?) >= target_minor THEN 1 ELSE 0 END WHERE id = ?",
-                arrayOf<Any?>(amountMinor, amountMinor, goalId)
+                "UPDATE savings_goals SET current_minor = current_minor + ?, is_completed = CASE WHEN (current_minor + ?) >= target_minor THEN 1 ELSE 0 END, updated_at_utc = ? WHERE id = ?",
+                arrayOf<Any?>(amountMinor, amountMinor, System.currentTimeMillis(), goalId)
             )
             db.setTransactionSuccessful()
         } finally {
@@ -493,13 +504,14 @@ class PersonalOsRepository(private val context: Context) {
             put("paused_seconds", session.pausedSeconds.coerceAtLeast(0))
             put("pomodoro_cycles", session.pomodoroCycles.coerceAtLeast(0))
             put("notes", session.notes.trim())
+            put("updated_at_utc", System.currentTimeMillis())
             put("is_deleted", 0)
         }, SQLiteDatabase.CONFLICT_REPLACE)
         notifyChanged()
     }
 
     suspend fun discardStudySession(id: String) = withContext(Dispatchers.IO) {
-        writableDb().execSQL("UPDATE study_sessions SET status = 'Discarded' WHERE id = ?", arrayOf(id))
+        writableDb().execSQL("UPDATE study_sessions SET status = 'Discarded', updated_at_utc = ? WHERE id = ?", arrayOf<Any?>(System.currentTimeMillis(), id))
         notifyChanged()
     }
 
@@ -564,6 +576,7 @@ class PersonalOsRepository(private val context: Context) {
             put("recurrence", task.recurrence.name)
             put("linked_assignment_id", task.linkedAssignmentId)
             put("color_hex", task.colorHex)
+            put("updated_at_utc", System.currentTimeMillis())
             put("is_deleted", 0)
         }, SQLiteDatabase.CONFLICT_REPLACE)
         notifyChanged()
@@ -571,10 +584,11 @@ class PersonalOsRepository(private val context: Context) {
 
     suspend fun toggleTask(task: PlannerTask) = withContext(Dispatchers.IO) {
         val newCompleted = !task.isCompleted
+        val now = System.currentTimeMillis()
         val db = writableDb()
         db.beginTransaction()
         try {
-            db.execSQL("UPDATE planner_tasks SET is_completed = ? WHERE id = ?", arrayOf<Any?>(if (newCompleted) 1 else 0, task.id))
+            db.execSQL("UPDATE planner_tasks SET is_completed = ?, updated_at_utc = ? WHERE id = ?", arrayOf<Any?>(if (newCompleted) 1 else 0, now, task.id))
             if (newCompleted && task.recurrence != TaskRecurrence.None) {
                 val nextDate = DomainRules.nextRecurringDate(task.scheduledDateIso, task.recurrence)
                 if (nextDate != null) {
@@ -590,6 +604,7 @@ class PersonalOsRepository(private val context: Context) {
                         put("recurrence", task.recurrence.name)
                         put("linked_assignment_id", task.linkedAssignmentId)
                         put("color_hex", task.colorHex)
+                        put("updated_at_utc", now)
                         put("is_deleted", 0)
                     })
                 }
@@ -602,7 +617,7 @@ class PersonalOsRepository(private val context: Context) {
     }
 
     suspend fun deleteTask(id: String) = withContext(Dispatchers.IO) {
-        writableDb().execSQL("UPDATE planner_tasks SET is_deleted = 1 WHERE id = ?", arrayOf(id))
+        writableDb().execSQL("UPDATE planner_tasks SET is_deleted = 1, updated_at_utc = ? WHERE id = ?", arrayOf<Any?>(System.currentTimeMillis(), id))
         notifyChanged()
     }
 
@@ -643,7 +658,7 @@ class PersonalOsRepository(private val context: Context) {
     }
 
     suspend fun deleteNote(id: String) = withContext(Dispatchers.IO) {
-        writableDb().execSQL("UPDATE notes SET is_deleted = 1 WHERE id = ?", arrayOf(id))
+        writableDb().execSQL("UPDATE notes SET is_deleted = 1, updated_at_utc = ? WHERE id = ?", arrayOf<Any?>(System.currentTimeMillis(), id))
         notifyChanged()
     }
 
@@ -663,6 +678,7 @@ class PersonalOsRepository(private val context: Context) {
             put("id", UUID.randomUUID().toString())
             put("title", title.trim())
             put("color_hex", "#97D8C8")
+            put("updated_at_utc", System.currentTimeMillis())
             put("is_deleted", 0)
         })
         notifyChanged()
@@ -694,15 +710,17 @@ class PersonalOsRepository(private val context: Context) {
                 existingDone = c.getInt(1) == 1
             }
         }
+        val now = System.currentTimeMillis()
         if (existingId == null) {
             db.insert("habit_records", null, ContentValues().apply {
                 put("id", UUID.randomUUID().toString())
                 put("habit_id", habitId)
                 put("date_iso", dateIso)
                 put("is_completed", 1)
+                put("updated_at_utc", now)
             })
         } else {
-            db.execSQL("UPDATE habit_records SET is_completed = ? WHERE id = ?", arrayOf<Any?>(if (existingDone) 0 else 1, existingId))
+            db.execSQL("UPDATE habit_records SET is_completed = ?, updated_at_utc = ? WHERE id = ?", arrayOf<Any?>(if (existingDone) 0 else 1, now, existingId))
         }
         notifyChanged()
     }
@@ -727,13 +745,14 @@ class PersonalOsRepository(private val context: Context) {
             put("title", title.trim())
             put("remind_at_utc", remindAtUtcMillis)
             put("is_dismissed", 0)
+            put("updated_at_utc", System.currentTimeMillis())
             put("is_deleted", 0)
         })
         notifyChanged()
     }
 
     suspend fun dismissReminder(id: String) = withContext(Dispatchers.IO) {
-        writableDb().execSQL("UPDATE reminders SET is_dismissed = 1 WHERE id = ?", arrayOf(id))
+        writableDb().execSQL("UPDATE reminders SET is_dismissed = 1, updated_at_utc = ? WHERE id = ?", arrayOf<Any?>(System.currentTimeMillis(), id))
         notifyChanged()
     }
 

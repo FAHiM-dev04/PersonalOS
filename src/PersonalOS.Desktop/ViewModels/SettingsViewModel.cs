@@ -20,7 +20,14 @@ public partial class SettingsViewModel : BaseViewModel
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IThemeService _themeService;
     private readonly IBackupService _backupService;
+    private readonly ISyncService _syncService;
     private readonly StudyTimerCoordinator _timerCoordinator;
+
+    [ObservableProperty] private string _syncServerUrl = "http://localhost:5080";
+    [ObservableProperty] private string _syncEmail = string.Empty;
+    [ObservableProperty] private string _syncPassword = string.Empty;
+    [ObservableProperty] private string _syncAccountSummary = "Not signed in (local offline mode)";
+    [ObservableProperty] private bool _isSignedIn;
 
     [ObservableProperty] private AppThemeMode _themeMode = AppThemeMode.Dark;
     [ObservableProperty] private string _currencySymbol = "৳";
@@ -44,6 +51,7 @@ public partial class SettingsViewModel : BaseViewModel
         IServiceScopeFactory scopeFactory,
         IThemeService themeService,
         IBackupService backupService,
+        ISyncService syncService,
         StudyTimerCoordinator timerCoordinator,
         ILogger<SettingsViewModel> logger)
         : base(logger)
@@ -51,7 +59,25 @@ public partial class SettingsViewModel : BaseViewModel
         _scopeFactory = scopeFactory;
         _themeService = themeService;
         _backupService = backupService;
+        _syncService = syncService;
         _timerCoordinator = timerCoordinator;
+        _syncService.StatusChanged += (_, s) =>
+        {
+            System.Windows.Application.Current?.Dispatcher.Invoke(() => ApplySyncStatus(s));
+        };
+    }
+
+    private void ApplySyncStatus(Application.DTOs.AccountSyncStatusDto s)
+    {
+        IsSignedIn = s.IsSignedIn;
+        if (!string.IsNullOrWhiteSpace(s.ServerUrl)) SyncServerUrl = s.ServerUrl;
+        if (!string.IsNullOrWhiteSpace(s.Email)) SyncEmail = s.Email;
+        SyncAccountSummary = !s.IsSignedIn
+            ? "Not signed in (using local offline database)"
+            : $"Signed in as {s.Email} · " +
+              (s.IsSyncing ? "Syncing..." : s.IsRealtimeConnected ? "Real-time sync connected" : "Connected (polling/manual)") +
+              (s.LastSyncedLocal.HasValue ? $" · Last synced {s.LastSyncedLocal.Value:h:mm:ss tt}" : string.Empty) +
+              (!string.IsNullOrWhiteSpace(s.LastError) ? $" · {s.LastError}" : string.Empty);
     }
 
     public override Task InitializeAsync() => LoadAsync();
@@ -81,7 +107,51 @@ public partial class SettingsViewModel : BaseViewModel
             var backups = await _backupService.ListBackupsAsync(BackupDirectory);
             Backups.Clear();
             foreach (var b in backups) Backups.Add(b);
+
+            ApplySyncStatus(_syncService.CurrentStatus);
         });
+    }
+
+    [RelayCommand]
+    private async Task SignInSyncAsync()
+    {
+        await RunSafeAsync(async () =>
+        {
+            var status = await _syncService.LoginAsync(SyncServerUrl, SyncEmail, SyncPassword);
+            SyncPassword = string.Empty;
+            ApplySyncStatus(status);
+        }, "Signed in and synced.");
+    }
+
+    [RelayCommand]
+    private async Task RegisterSyncAsync()
+    {
+        await RunSafeAsync(async () =>
+        {
+            var status = await _syncService.RegisterAsync(SyncServerUrl, SyncEmail, SyncPassword, UserDisplayName);
+            SyncPassword = string.Empty;
+            ApplySyncStatus(status);
+        }, "Account created and synced.");
+    }
+
+    [RelayCommand]
+    private async Task SyncNowAsync()
+    {
+        await RunSafeAsync(async () =>
+        {
+            await _syncService.SyncNowAsync();
+            ApplySyncStatus(_syncService.CurrentStatus);
+        }, "Sync completed.");
+    }
+
+    [RelayCommand]
+    private async Task SignOutSyncAsync()
+    {
+        await RunSafeAsync(async () =>
+        {
+            await _syncService.LogoutAsync();
+            ApplySyncStatus(_syncService.CurrentStatus);
+        }, "Signed out. Local data preserved.");
     }
 
     [RelayCommand]

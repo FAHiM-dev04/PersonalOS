@@ -12,8 +12,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import com.fahim.personalos.data.SyncStatusUiState
 import com.fahim.personalos.domain.AppThemeMode
 import com.fahim.personalos.ui.PersonalOsUiState
 import com.fahim.personalos.ui.PersonalOsViewModel
@@ -80,10 +82,15 @@ fun ReportsScreen(
 @Composable
 fun SettingsScreen(
     state: PersonalOsUiState,
+    syncStatus: SyncStatusUiState,
     vm: PersonalOsViewModel,
     onBack: () -> Unit
 ) {
     val palette = LocalPersonalOSPalette.current
+    var serverUrl by remember(syncStatus.serverUrl) { mutableStateOf(syncStatus.serverUrl) }
+    var syncEmail by remember(syncStatus.email) { mutableStateOf(syncStatus.email ?: "") }
+    var syncPassword by remember { mutableStateOf("") }
+
     var themeMode by remember(state.settings) { mutableStateOf(state.settings.themeMode) }
     var displayName by remember(state.settings) { mutableStateOf(state.settings.displayName) }
     var currencySymbol by remember(state.settings) { mutableStateOf(state.settings.currencySymbol) }
@@ -106,7 +113,68 @@ fun SettingsScreen(
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = palette.textPrimary) }
-                Text("Settings & Backup", style = MaterialTheme.typography.headlineLarge, color = palette.textPrimary)
+                Text("Settings & Sync", style = MaterialTheme.typography.headlineLarge, color = palette.textPrimary)
+            }
+        }
+        item {
+            BentoCard(modifier = Modifier.fillMaxWidth()) {
+                Text("PersonalOS Account & Real-Time Sync", style = MaterialTheme.typography.titleLarge, color = palette.textPrimary)
+                Spacer(Modifier.height(4.dp))
+                val syncDesc = when {
+                    !syncStatus.isSignedIn -> "Not signed in (local offline database)"
+                    syncStatus.isSyncing -> "Signed in as ${syncStatus.email} · Syncing..."
+                    syncStatus.isRealtimeConnected -> "Signed in as ${syncStatus.email} · Live auto-sync active"
+                    else -> "Signed in as ${syncStatus.email} · Connected (${syncStatus.lastError ?: "manual/resume sync"})"
+                }
+                Text(syncDesc, style = MaterialTheme.typography.labelMedium, color = palette.mintText)
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = serverUrl,
+                    onValueChange = { serverUrl = it },
+                    label = { Text("Sync Server URL") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (!syncStatus.isSignedIn) {
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = syncEmail,
+                        onValueChange = { syncEmail = it },
+                        label = { Text("Email Address") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = syncPassword,
+                        onValueChange = { syncPassword = it },
+                        label = { Text("Password") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { vm.signInSync(serverUrl, syncEmail, syncPassword); syncPassword = "" },
+                            colors = ButtonDefaults.buttonColors(containerColor = palette.fabBackground, contentColor = palette.fabForeground)
+                        ) { Text("Sign In") }
+                        OutlinedButton(
+                            onClick = { vm.registerSync(serverUrl, syncEmail, syncPassword, displayName); syncPassword = "" }
+                        ) { Text("Create Account", color = palette.textPrimary) }
+                    }
+                } else {
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { vm.syncNow() },
+                            colors = ButtonDefaults.buttonColors(containerColor = palette.mintAccent, contentColor = palette.mintInk)
+                        ) { Text("Sync Now") }
+                        OutlinedButton(onClick = { vm.signOutSync() }) {
+                            Text("Sign Out", color = palette.textPrimary)
+                        }
+                    }
+                }
             }
         }
         item {

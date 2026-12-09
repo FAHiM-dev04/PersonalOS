@@ -14,6 +14,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fahim.personalos.ui.PersonalOsViewModel
@@ -33,6 +35,11 @@ class MainActivity : ComponentActivity() {
             val vm: PersonalOsViewModel = viewModel()
             val state by vm.uiState.collectAsStateWithLifecycle()
             val timer by vm.timerState.collectAsStateWithLifecycle()
+            val syncStatus by vm.syncStatus.collectAsStateWithLifecycle()
+
+            LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+                vm.syncNow()
+            }
 
             var selectedTab by remember { mutableIntStateOf(0) }
             var plannerInitialTab by remember { mutableIntStateOf(0) }
@@ -121,7 +128,7 @@ class MainActivity : ComponentActivity() {
                         Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
                             when {
                                 showReports -> ReportsScreen(vm = vm, onBack = { showReports = false })
-                                showSettings -> SettingsScreen(state = state, vm = vm, onBack = { showSettings = false })
+                                showSettings -> SettingsScreen(state = state, syncStatus = syncStatus, vm = vm, onBack = { showSettings = false })
                                 selectedTab == 0 -> DashboardScreen(
                                     state = state,
                                     vm = vm,

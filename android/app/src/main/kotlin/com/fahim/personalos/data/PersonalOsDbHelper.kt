@@ -95,7 +95,9 @@ class PersonalOsDbHelper(context: Context) :
                 type TEXT NOT NULL,
                 color_hex TEXT NOT NULL,
                 is_system_default INTEGER NOT NULL DEFAULT 0,
-                is_deleted INTEGER NOT NULL DEFAULT 0
+                updated_at_utc INTEGER NOT NULL DEFAULT 0,
+                is_deleted INTEGER NOT NULL DEFAULT 0,
+                sync_version INTEGER NOT NULL DEFAULT 1
             )
         """.trimIndent())
 
@@ -108,7 +110,9 @@ class PersonalOsDbHelper(context: Context) :
                 target_date TEXT,
                 color_hex TEXT NOT NULL DEFAULT '#A8C7FA',
                 is_completed INTEGER NOT NULL DEFAULT 0,
-                is_deleted INTEGER NOT NULL DEFAULT 0
+                updated_at_utc INTEGER NOT NULL DEFAULT 0,
+                is_deleted INTEGER NOT NULL DEFAULT 0,
+                sync_version INTEGER NOT NULL DEFAULT 1
             )
         """.trimIndent())
 
@@ -140,7 +144,9 @@ class PersonalOsDbHelper(context: Context) :
                 month INTEGER NOT NULL,
                 limit_minor INTEGER NOT NULL,
                 alert_threshold_percent INTEGER NOT NULL DEFAULT 80,
-                is_deleted INTEGER NOT NULL DEFAULT 0
+                updated_at_utc INTEGER NOT NULL DEFAULT 0,
+                is_deleted INTEGER NOT NULL DEFAULT 0,
+                sync_version INTEGER NOT NULL DEFAULT 1
             )
         """.trimIndent())
 
@@ -158,7 +164,9 @@ class PersonalOsDbHelper(context: Context) :
                 paused_seconds INTEGER NOT NULL DEFAULT 0,
                 pomodoro_cycles INTEGER NOT NULL DEFAULT 0,
                 notes TEXT NOT NULL DEFAULT '',
-                is_deleted INTEGER NOT NULL DEFAULT 0
+                updated_at_utc INTEGER NOT NULL DEFAULT 0,
+                is_deleted INTEGER NOT NULL DEFAULT 0,
+                sync_version INTEGER NOT NULL DEFAULT 1
             )
         """.trimIndent())
 
@@ -167,7 +175,10 @@ class PersonalOsDbHelper(context: Context) :
                 id TEXT PRIMARY KEY,
                 title TEXT NOT NULL,
                 daily_target_minutes INTEGER NOT NULL DEFAULT 120,
-                weekly_target_minutes INTEGER NOT NULL DEFAULT 840
+                weekly_target_minutes INTEGER NOT NULL DEFAULT 840,
+                updated_at_utc INTEGER NOT NULL DEFAULT 0,
+                is_deleted INTEGER NOT NULL DEFAULT 0,
+                sync_version INTEGER NOT NULL DEFAULT 1
             )
         """.trimIndent())
 
@@ -184,7 +195,9 @@ class PersonalOsDbHelper(context: Context) :
                 recurrence TEXT NOT NULL DEFAULT 'None',
                 linked_assignment_id TEXT REFERENCES assignments(id) ON DELETE SET NULL,
                 color_hex TEXT NOT NULL DEFAULT '#E6927E',
-                is_deleted INTEGER NOT NULL DEFAULT 0
+                updated_at_utc INTEGER NOT NULL DEFAULT 0,
+                is_deleted INTEGER NOT NULL DEFAULT 0,
+                sync_version INTEGER NOT NULL DEFAULT 1
             )
         """.trimIndent())
 
@@ -197,7 +210,8 @@ class PersonalOsDbHelper(context: Context) :
                 is_pinned INTEGER NOT NULL DEFAULT 0,
                 tags_csv TEXT NOT NULL DEFAULT '',
                 updated_at_utc INTEGER NOT NULL,
-                is_deleted INTEGER NOT NULL DEFAULT 0
+                is_deleted INTEGER NOT NULL DEFAULT 0,
+                sync_version INTEGER NOT NULL DEFAULT 1
             )
         """.trimIndent())
 
@@ -206,7 +220,9 @@ class PersonalOsDbHelper(context: Context) :
                 id TEXT PRIMARY KEY,
                 title TEXT NOT NULL,
                 color_hex TEXT NOT NULL DEFAULT '#97D8C8',
-                is_deleted INTEGER NOT NULL DEFAULT 0
+                updated_at_utc INTEGER NOT NULL DEFAULT 0,
+                is_deleted INTEGER NOT NULL DEFAULT 0,
+                sync_version INTEGER NOT NULL DEFAULT 1
             )
         """.trimIndent())
 
@@ -216,6 +232,9 @@ class PersonalOsDbHelper(context: Context) :
                 habit_id TEXT NOT NULL REFERENCES habits(id) ON DELETE RESTRICT,
                 date_iso TEXT NOT NULL,
                 is_completed INTEGER NOT NULL DEFAULT 0,
+                updated_at_utc INTEGER NOT NULL DEFAULT 0,
+                is_deleted INTEGER NOT NULL DEFAULT 0,
+                sync_version INTEGER NOT NULL DEFAULT 1,
                 UNIQUE(habit_id, date_iso)
             )
         """.trimIndent())
@@ -226,7 +245,9 @@ class PersonalOsDbHelper(context: Context) :
                 title TEXT NOT NULL,
                 remind_at_utc INTEGER NOT NULL,
                 is_dismissed INTEGER NOT NULL DEFAULT 0,
-                is_deleted INTEGER NOT NULL DEFAULT 0
+                updated_at_utc INTEGER NOT NULL DEFAULT 0,
+                is_deleted INTEGER NOT NULL DEFAULT 0,
+                sync_version INTEGER NOT NULL DEFAULT 1
             )
         """.trimIndent())
 
@@ -241,7 +262,20 @@ class PersonalOsDbHelper(context: Context) :
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Additive future migrations preserve user data
+        if (oldVersion < 2) {
+            val tablesNeedingUpdated = listOf(
+                "transaction_categories", "savings_goals", "budgets", "study_sessions",
+                "study_goals", "planner_tasks", "habits", "habit_records", "reminders"
+            )
+            tablesNeedingUpdated.forEach { tbl ->
+                runCatching { db.execSQL("ALTER TABLE $tbl ADD COLUMN updated_at_utc INTEGER NOT NULL DEFAULT 0") }
+                runCatching { db.execSQL("ALTER TABLE $tbl ADD COLUMN sync_version INTEGER NOT NULL DEFAULT 1") }
+            }
+            listOf("study_goals", "habit_records").forEach { tbl ->
+                runCatching { db.execSQL("ALTER TABLE $tbl ADD COLUMN is_deleted INTEGER NOT NULL DEFAULT 0") }
+            }
+            runCatching { db.execSQL("ALTER TABLE notes ADD COLUMN sync_version INTEGER NOT NULL DEFAULT 1") }
+        }
     }
 
     private fun seedDefaults(db: SQLiteDatabase) {
@@ -312,6 +346,6 @@ class PersonalOsDbHelper(context: Context) :
 
     companion object {
         const val DB_NAME = "personalos.db"
-        const val DB_VERSION = 1
+        const val DB_VERSION = 2
     }
 }
