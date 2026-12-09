@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: personalos-syncserver
+    runtime: docker
+    dockerfilePath: ./src/PersonalOS.SyncServer/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: personalos-sync-db
+          property: connectionString
+      - key: JWT_SIGNING_KEY
+        generateValue: true
+
+databases:
+  - name: personalos-sync-db
+    plan: free
+    databaseName: personalos_sync
+    user: personalos
