@@ -4,7 +4,7 @@ PersonalOS is an offline-first Windows desktop application (**.NET 10 LTS, WPF, 
 
 ---
 
-## Download & Use (For End Users — No Coding Required)
+## Download & Use 
 
 1. Go to the **Releases** page of this GitHub repository.
 2. Download **`PersonalOS-Setup.exe`** (Windows Installer) or **`PersonalOS-win-x64-portable.zip`** (portable single-file `.exe`).
