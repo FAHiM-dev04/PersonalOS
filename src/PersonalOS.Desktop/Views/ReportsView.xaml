@@ -1,0 +1,61 @@
+<UserControl x:Class="PersonalOS.Desktop.Views.ReportsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes">
+    <ScrollViewer>
+        <StackPanel Margin="2,0,2,12">
+            <TextBlock Text="Reports &amp; Exports" Style="{StaticResource PageTitleStyle}" />
+            <TextBlock Text="Generate offline QuestPDF statements and ClosedXML Excel workbooks directly from your SQLite database."
+                       Style="{StaticResource MutedLabelStyle}" Margin="0,2,0,16" />
+
+            <Border Style="{StaticResource BentoCardStyle}" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Report Year:" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBox Text="{Binding ReportYear}" Style="{StaticResource RoundedTextBoxStyle}" Width="90" Margin="0,0,16,0" />
+                    <TextBlock Text="Month (1-12):" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBox Text="{Binding ReportMonth}" Style="{StaticResource RoundedTextBoxStyle}" Width="70" />
+                </StackPanel>
+            </Border>
+
+            <UniformGrid Columns="3">
+                <Border Style="{StaticResource CoralCardStyle}" Margin="0,0,12,0">
+                    <StackPanel>
+                        <materialDesign:PackIcon Kind="FilePdfBox" Width="30" Height="30" Foreground="{DynamicResource CoralInkBrush}" Margin="0,0,0,10" />
+                        <TextBlock Text="Financial Statement (PDF)" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource CoralInkBrush}" />
+                        <TextBlock Text="Monthly income, expense, lifetime balance, category breakdown, and transactions." FontSize="12.5" Foreground="#4A251D" TextWrapping="Wrap" Margin="0,6,0,16" />
+                        <Button Content="Export PDF" Style="{StaticResource PrimaryPillButtonStyle}" Command="{Binding ExportFinancialPdfCommand}" HorizontalAlignment="Left" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource MintCardStyle}" Margin="0,0,12,0">
+                    <StackPanel>
+                        <materialDesign:PackIcon Kind="MicrosoftExcel" Width="30" Height="30" Foreground="{DynamicResource MintInkBrush}" Margin="0,0,0,10" />
+                        <TextBlock Text="Financial Ledger (Excel)" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource MintInkBrush}" />
+                        <TextBlock Text="Multi-sheet .xlsx workbook containing Summary, Transactions, and Budgets." FontSize="12.5" Foreground="#28423B" TextWrapping="Wrap" Margin="0,6,0,16" />
+                        <Button Content="Export .xlsx" Style="{StaticResource PrimaryPillButtonStyle}" Command="{Binding ExportFinancialExcelCommand}" HorizontalAlignment="Left" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource SkyCardStyle}">
+                    <StackPanel>
+                        <materialDesign:PackIcon Kind="SchoolOutline" Width="30" Height="30" Foreground="{DynamicResource SkyInkBrush}" Margin="0,0,0,10" />
+                        <TextBlock Text="Academic &amp; Study (PDF)" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource SkyInkBrush}" />
+                        <TextBlock Text="Course progress, study hours, streaks, and active assignment deadlines." FontSize="12.5" Foreground="#263B59" TextWrapping="Wrap" Margin="0,6,0,16" />
+                        <Button Content="Export Academic PDF" Style="{StaticResource PrimaryPillButtonStyle}" Command="{Binding ExportAcademicPdfCommand}" HorizontalAlignment="Left" />
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <Border Style="{StaticResource BentoCardStyle}" Margin="0,14,0,0"
+                    Visibility="{Binding LastGeneratedPath, Converter={StaticResource NullToVis}}">
+                <Grid>
+                    <StackPanel>
+                        <TextBlock Text="Last Exported File" Style="{StaticResource MutedLabelStyle}" />
+                        <TextBlock Text="{Binding LastGeneratedPath}" FontWeight="SemiBold" Margin="0,3,0,0" />
+                    </StackPanel>
+                    <Button Content="Open File" HorizontalAlignment="Right" Style="{StaticResource OutlinedPillButtonStyle}" Command="{Binding OpenLastExportedFileCommand}" />
+                </Grid>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

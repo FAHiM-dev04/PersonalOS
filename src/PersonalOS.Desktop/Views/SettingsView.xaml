@@ -1,0 +1,133 @@
+<UserControl x:Class="PersonalOS.Desktop.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer>
+        <StackPanel Margin="2,0,2,16">
+            <Grid Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="System Settings &amp; Data Protection" Style="{StaticResource PageTitleStyle}" />
+                    <TextBlock Text="Appearance, currency, study observer privacy, SQLite backup &amp; safe restore." Style="{StaticResource MutedLabelStyle}" Margin="0,2,0,0" />
+                </StackPanel>
+                <Button Content="Save All Settings" Style="{StaticResource PrimaryPillButtonStyle}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                        Command="{Binding SaveSettingsCommand}" />
+            </Grid>
+
+            <TextBlock Text="{Binding StatusMessage}" Foreground="{DynamicResource MintAccentBrush}" FontSize="12.5" Margin="0,0,0,10"
+                       Visibility="{Binding StatusMessage, Converter={StaticResource NullToVis}}" />
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource DangerBrush}" FontSize="12.5" Margin="0,0,0,10"
+                       Visibility="{Binding ErrorMessage, Converter={StaticResource NullToVis}}" />
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="14" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Left Column: Appearance, Finance, Study Observer -->
+                <StackPanel Grid.Column="0">
+                    <Border Style="{StaticResource BentoCardStyle}" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="Appearance &amp; Profile" Style="{StaticResource CardTitleStyle}" Margin="0,0,0,12" />
+                            <TextBlock Text="Theme Mode" Style="{StaticResource MutedLabelStyle}" />
+                            <ComboBox ItemsSource="{Binding ThemeModes}" SelectedItem="{Binding ThemeMode}" Margin="0,4,0,10" />
+                            <TextBlock Text="Display Name" Style="{StaticResource MutedLabelStyle}" />
+                            <TextBox Text="{Binding UserDisplayName}" Style="{StaticResource RoundedTextBoxStyle}" Margin="0,4,0,10" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Currency Symbol" Style="{StaticResource MutedLabelStyle}" />
+                                    <TextBox Text="{Binding CurrencySymbol}" Style="{StaticResource RoundedTextBoxStyle}" Margin="0,4,0,0" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Currency Code" Style="{StaticResource MutedLabelStyle}" />
+                                    <TextBox Text="{Binding CurrencyCode}" Style="{StaticResource RoundedTextBoxStyle}" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource BentoCardStyle}">
+                        <StackPanel>
+                            <TextBlock Text="Study Observer &amp; Notifications" Style="{StaticResource CardTitleStyle}" Margin="0,0,0,12" />
+                            <CheckBox Content="Enable deadline, exam, budget &amp; reminder notifications" IsChecked="{Binding EnableNotifications}" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,8" />
+                            <CheckBox Content="Enable automatic activity &amp; idle observation (Opt-In)" IsChecked="{Binding EnableAutomaticStudyTracking}" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,12" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Idle Min" Style="{StaticResource MutedLabelStyle}" />
+                                    <TextBox Text="{Binding IdleThresholdMinutes}" Style="{StaticResource RoundedTextBoxStyle}" Margin="0,4,0,0" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Focus Min" Style="{StaticResource MutedLabelStyle}" />
+                                    <TextBox Text="{Binding PomodoroFocusMinutes}" Style="{StaticResource RoundedTextBoxStyle}" Margin="0,4,0,0" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="4">
+                                    <TextBlock Text="Break Min" Style="{StaticResource MutedLabelStyle}" />
+                                    <TextBox Text="{Binding PomodoroShortBreakMinutes}" Style="{StaticResource RoundedTextBoxStyle}" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Right Column: Backup, Restore & About -->
+                <StackPanel Grid.Column="2">
+                    <Border Style="{StaticResource BentoCardStyle}" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="SQLite Backup &amp; Safe Restore" Style="{StaticResource CardTitleStyle}" Margin="0,0,0,12" />
+                            <CheckBox Content="Automatic daily database backup" IsChecked="{Binding AutoBackupEnabled}" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,10" />
+                            <TextBlock Text="Backup Directory" Style="{StaticResource MutedLabelStyle}" />
+                            <Grid Margin="0,4,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox Text="{Binding BackupDirectory}" Style="{StaticResource RoundedTextBoxStyle}" />
+                                <Button Grid.Column="1" Content="Browse" Style="{StaticResource OutlinedPillButtonStyle}" Command="{Binding BrowseBackupDirectoryCommand}" Margin="8,0,0,0" />
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <Button Content="Create Backup Now" Style="{StaticResource PrimaryPillButtonStyle}" Command="{Binding CreateBackupNowCommand}" Margin="0,0,10,0" />
+                                <Button Content="Restore from Backup..." Style="{StaticResource OutlinedPillButtonStyle}" Command="{Binding RestoreBackupFromFileCommand}" />
+                            </StackPanel>
+                            <TextBlock Text="Recent Backups" Style="{StaticResource MutedLabelStyle}" Margin="0,0,0,6" />
+                            <ItemsControl ItemsSource="{Binding Backups}" MaxHeight="160">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{DynamicResource SurfacePillBrush}" CornerRadius="10" Padding="10,7" Margin="0,0,0,5">
+                                            <Grid>
+                                                <TextBlock Text="{Binding FileName}" FontSize="12" FontWeight="SemiBold" />
+                                                <TextBlock HorizontalAlignment="Right" Text="{Binding CreatedAtLocal, StringFormat='yyyy-MM-dd HH:mm'}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource BentoCardStyle}">
+                        <StackPanel>
+                            <TextBlock Text="About PersonalOS" Style="{StaticResource CardTitleStyle}" Margin="0,0,0,8" />
+                            <TextBlock FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}">
+                                <Run Text="Version: " /><Run Text="{Binding AppVersion, Mode=OneWay}" /><LineBreak />
+                                <Run Text="Architecture: Clean Architecture / Modular Monolith (.NET 10 WPF + SQLite)" /><LineBreak />
+                                <Run Text="Database Location: " /><Run Text="{Binding DatabasePath, Mode=OneWay}" />
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

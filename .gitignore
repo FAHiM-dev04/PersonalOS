@@ -1,0 +1,15 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.db
+*.db-shm
+*.db-wal
+publish/
+dist/
+installer/Output/
+*.exe
+!installer/*.iss
+TestResults/
+logs/
